@@ -13,7 +13,7 @@ const workflows = (): Array<[string, string]> =>
 const workflow = (name: string): string => readFileSync(join(directory, name), 'utf8');
 
 test('workflows that read secrets cannot be triggered by pull requests', () => {
-  assert.ok(workflows().length >= 3);
+  assert.ok(workflows().length >= 4);
   for (const [name, text] of workflows()) {
     if (text.includes('secrets.')) assert.doesNotMatch(text, /pull_request|issue_comment|workflow_run/, name);
   }
@@ -76,4 +76,75 @@ test('a failed or timed-out sync sends an alert', () => {
   assert.match(job, /uses: mhvelplund\/notify-failure@v1\n/);
   assert.match(job, /ntfy-topic: \$\{\{ secrets\.NTFY_TOPIC \}\}/);
   assert.deepEqual(job.match(/secrets\.\w+/g), ['secrets.NTFY_TOPIC']);
+});
+
+test('releases follow the package version, and breaking changes stay on 0.x', () => {
+  const config = readFileSync(join(root, '.cz.toml'), 'utf8');
+  for (const line of [
+    'name = "cz_conventional_commits"',
+    'version_provider = "npm"',
+    'tag_format = "v$version"',
+    'major_version_zero = true',
+    'update_changelog_on_bump = true',
+    'bump_message = "bump: version $current_version → $new_version"',
+  ]) {
+    assert.ok(config.split('\n').includes(line), line);
+  }
+});
+
+/** The lines of one job, up to the next job. */
+const job = (name: string, id: string): string =>
+  workflow(name).split(new RegExp(`^ {2}${id}:$`, 'm'))[1]!.split(/^ {2}[\w-]+:$/m)[0]!;
+
+test('only a release or a manual start deploys', () => {
+  const triggers = workflow('deploy.yml').split(/^permissions:/m)[0]!;
+  assert.doesNotMatch(triggers, /^ {2}push:/m);
+  assert.match(triggers, /^ {2}workflow_call:/m);
+  assert.match(triggers, /^ {2}workflow_dispatch:/m);
+  assert.match(workflow('deploy.yml'), /ref: \$\{\{ inputs\.ref \}\}/);
+});
+
+test('a release is tested first and skips its own bump commit', () => {
+  assert.match(workflow('ci.yml'), /^ {2}workflow_call:/m);
+  assert.match(job('release.yml', 'test'), /!startsWith\(github\.event\.head_commit\.message, 'bump:'\)/);
+  assert.match(job('release.yml', 'test'), /uses: \.\/\.github\/workflows\/ci\.yml\n/);
+  assert.match(job('release.yml', 'release'), /needs: test\n/);
+});
+
+test('only main is released, and only where a release app is configured', () => {
+  assert.match(
+    job('release.yml', 'release'),
+    /if: vars\.COMMITIZEN_CI_CLIENT_ID != '' && github\.ref == 'refs\/heads\/main'\n/,
+  );
+});
+
+test('the job with the app token runs no project code', () => {
+  const release = job('release.yml', 'release');
+  assert.match(release, /install_args: uv pipx:commitizen\n/);
+  assert.doesNotMatch(release, /\b(npm|npx|node|mise run)\b/);
+  assert.deepEqual([...new Set(release.match(/secrets\.\w+/g))], ['secrets.COMMITIZEN_CI_PRIVATE_KEY']);
+});
+
+test('commit and tag are pushed together, and 0.x is a pre-release', () => {
+  const release = job('release.yml', 'release');
+  assert.match(release, /git push --atomic origin main "v\$VERSION"/);
+  assert.match(release, /== 0\.\* \]\]; then prerelease=\(--prerelease\)/);
+});
+
+test('the released tag is deployed with the deployment secrets only', () => {
+  const deploy = job('release.yml', 'deploy');
+  assert.match(deploy, /needs: release\n/);
+  assert.match(deploy, /if: needs\.release\.outputs\.released == 'true'\n/);
+  assert.match(deploy, /ref: v\$\{\{ needs\.release\.outputs\.version \}\}\n/);
+  assert.doesNotMatch(deploy, /inherit/);
+  assert.deepEqual(deploy.match(/secrets\.\w+/g), [
+    'secrets.CLOUDFLARE_API_TOKEN',
+    'secrets.CLOUDFLARE_ACCOUNT_ID',
+    'secrets.BOOTSTRAP_ADMIN',
+  ]);
+});
+
+test('the job with the app token restores no cache', () => {
+  // Any job on main, including those that run dependency code, can write to the cache.
+  assert.match(job('release.yml', 'release'), /install_args: uv pipx:commitizen\n {10}cache: false\n/);
 });

@@ -1,8 +1,9 @@
 name: CI
 
-# Pull requests, including from forks: no secrets are available here.
+# Runs for pull requests, including from forks, where no secrets are available, and before a release (release.yml).
 on:
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read

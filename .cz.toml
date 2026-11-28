@@ -1,0 +1,9 @@
+# Commitizen: version, tag and CHANGELOG.md from Conventional Commits. .github/workflows/release.yml runs it on every
+# push to main; preview with `cz bump --dry-run`.
+[tool.commitizen]
+name = "cz_conventional_commits"
+version_provider = "npm"
+tag_format = "v$version"
+major_version_zero = true
+update_changelog_on_bump = true
+bump_message = "bump: version $current_version → $new_version"
