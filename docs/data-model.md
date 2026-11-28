@@ -1,7 +1,7 @@
 # Data model
 
 Read this when: you change the schema, the alert model or what a sync stores.
-Covers: `src/shared/model.ts`, `src/shared/columns.ts`, `src/shared/snapshot.ts`, `fixtures`
+Covers: `src/shared/model.ts`, `src/shared/columns.ts`, `src/shared/snapshot.ts`, `src/shared/sql.ts`, `src/shared/publish.ts`, `migrations`, `fixtures`
 
 ## Model
 
@@ -19,6 +19,24 @@ Covers: `src/shared/model.ts`, `src/shared/columns.ts`, `src/shared/snapshot.ts`
 - `sql` and `value` must describe the same thing: the Worker filters with `sql`, the sync builds facets with `value`.
 - `sql` is the only source of SQL identifiers. Request input is always bound as a parameter.
 - Enum options marked `optional` are offered only when the data contains them.
+
+## Storage (D1)
+
+| Table | Contents |
+|---|---|
+| `users` | Sign-in allowlist and roles |
+| `github_apps` | One row per GitHub App: encrypted key, and the sync's account name and status |
+| `sync_state` | One row: the current `snapshot_id`, `synced_at`, summary JSON, notice |
+| `repos`, `alerts`, `facets` | Snapshot data, keyed by `snapshot_id` |
+
+`publishSnapshot` inserts under a new `snapshot_id`, switches `sync_state` with one `UPDATE`, then deletes other
+snapshots. Readers always filter on the current id. Rows are sent as JSON and unpacked with `json_each`, in chunks of
+at most 500 rows or 500,000 characters.
+
+Free-tier budget: 100,000 rows written per day. A sync writes about two rows per alert and repository (insert and
+delete).
+
+Schema changes are new files in `migrations/`; never edit one that has been deployed.
 
 ## Sample data
 
