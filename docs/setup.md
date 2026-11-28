@@ -78,7 +78,7 @@ custom domain can take a few minutes to get its certificate. Signing in does not
 GitHub → Settings → Developer settings → **OAuth Apps** → New OAuth App.
 
 - Homepage URL: `https://<address>`
-- Authorization callback URL: `https://<address>/auth/callback`
+- Redirect URI (older forms call it "Authorization callback URL"): `https://<address>/auth/callback`
 
 Create it, then generate a client secret. The app asks for no scopes.
 
