@@ -20,6 +20,26 @@ function relativeLinks(markdown: string): string[] {
     .map((target) => target.split('#')[0]!);
 }
 
+/** A doc's opening paragraph on one line, so that rewrapping the text changes nothing. */
+function header(markdown: string): { readWhen?: string; covers?: string } {
+  const paragraph = (/^Read this when:[\s\S]*?(?=\n\s*\n|(?![\s\S]))/m.exec(markdown)?.[0] ?? '').replace(/\s+/g, ' ').trim();
+  const [, readWhen, covers] = /^Read this when: (.+?)(?: Covers: (.+))?$/.exec(paragraph) ?? [];
+  return { readWhen, covers };
+}
+
+test('the doc header is read however it is wrapped', () => {
+  const expected = { readWhen: 'you change things.', covers: '`a`, `b`' };
+  for (const text of [
+    '# T\n\nRead this when: you change things.\nCovers: `a`, `b`\n\nBody `c`',
+    '# T\n\nRead this when: you change things. Covers: `a`,\n`b`\n\nBody `c`',
+    '# T\n\nRead this when: you\nchange things. Covers:\n`a`, `b`\n',
+    '# T\n\nRead this when: you change things. Covers: `a`, `b`',
+  ]) {
+    assert.deepEqual(header(text), expected, JSON.stringify(text));
+  }
+  assert.equal(header('# T\n\nRead this when: x.\n\nCovers: `a`').covers, undefined, 'a later paragraph is body text');
+});
+
 test('every doc is linked from the index', () => {
   const linked = new Set(relativeLinks(read(join(docsDir, 'index.md'))));
   const missing = docFiles().filter((f) => f !== 'index.md' && !linked.has(f));
@@ -40,11 +60,10 @@ test('covered paths exist', () => {
   assert.ok(docFiles().length > 1, 'docs/ has topic files');
   const problems: string[] = [];
   for (const name of docFiles().filter((f) => f !== 'index.md')) {
-    const text = read(join(docsDir, name));
-    if (!/^Read this when: \S/m.test(text)) problems.push(`${name}: no "Read this when:" line`);
-    const covers = /^Covers: (.+)$/m.exec(text)?.[1];
+    const { readWhen, covers } = header(read(join(docsDir, name)));
+    if (!readWhen) problems.push(`${name}: no "Read this when:" line`);
     if (!covers) {
-      problems.push(`${name}: no "Covers:" line`);
+      problems.push(`${name}: no "Covers:" in the opening paragraph`);
       continue;
     }
     if (covers === '(none yet)') continue;
