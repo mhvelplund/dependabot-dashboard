@@ -50,5 +50,7 @@ npm run typecheck
 Node runs the TypeScript directly, so imports carry `.ts` extensions and only erasable syntax is allowed (no enums or
 parameter properties).
 
+Pull requests run lint, type check and tests (`.github/workflows/ci.yml`).
+
 Tests run the real request handler against an in-memory SQLite database with the real migrations
 (`tests/helpers/db.ts`, `tests/helpers/app.ts`).

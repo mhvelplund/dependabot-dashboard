@@ -1,0 +1,57 @@
+name: Sync
+
+# Started daily, and by "Sync now" in the dashboard.
+on:
+  schedule:
+    # Early morning UTC, off the top of the hour to dodge GitHub's scheduling backlog.
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A second request waits instead of overlapping the run in progress.
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Fetch alerts and publish them
+    if: vars.D1_DATABASE_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Node only: the sync has no npm dependencies.
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install_args: node
+
+      # The log of a public repository is public: the job prints counts only.
+      - name: Sync
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CREDENTIALS_KEY: ${{ secrets.CREDENTIALS_KEY }}
+          D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+        run: node src/sync/main.ts
+
+  # Trigger logic only; the alert itself lives in mhvelplund/notify-failure. Runs when `sync` fails or times out (not on
+  # a manual cancel). Without an NTFY_TOPIC secret the action only logs a warning.
+  notify-failure:
+    needs: sync
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read # list this run's jobs and steps
+      checks: read # read the failed job's error annotations
+    steps:
+      - uses: mhvelplund/notify-failure@c599e5a1e0822a7b21e50646d0a06a7d4614844d # v1.0.0
+        with:
+          ntfy-topic: ${{ secrets.NTFY_TOPIC }}
+          title-prefix: Sync failed

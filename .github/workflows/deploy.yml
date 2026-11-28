@@ -1,0 +1,64 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Test and deploy
+    # A clone without its own Cloudflare database skips the deployment instead of failing. See docs/setup.md.
+    if: vars.D1_DATABASE_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOMAIN: ${{ vars.DOMAIN }}
+      D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+      BOOTSTRAP_ADMIN: ${{ vars.BOOTSTRAP_ADMIN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+      - name: Render the Wrangler config
+        run: npm run config
+
+      - name: Apply database migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: wrangler d1 migrations apply security-dashboard --remote
+
+      - name: Deploy the Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: wrangler deploy
+
+      # Only with a custom domain, whose address is known here. A new domain's certificate can take a few minutes.
+      - name: Smoke test
+        if: vars.DOMAIN != ''
+        run: |
+          base="https://$DOMAIN"
+          curl -fsS --retry 20 --retry-delay 15 --retry-all-errors "$base/api/health" | grep -q '"status":"ok"'
+          # Without signing in, a data page must lead to sign-in.
+          answer=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' "$base/dependabot")
+          case "$answer" in
+            "302 $base/login"*) ;;
+            *) echo "::error::/dependabot answered '$answer' without a session"; exit 1 ;;
+          esac
