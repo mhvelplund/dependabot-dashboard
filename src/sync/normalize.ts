@@ -8,16 +8,17 @@ export interface DependabotNode {
   number: number;
   createdAt: string;
   vulnerableRequirements: string | null;
+  // GitHub's schema allows either to be missing.
   securityVulnerability: {
     severity: string | null;
     package: { name: string };
     firstPatchedVersion: { identifier: string } | null;
-  };
+  } | null;
   securityAdvisory: {
     summary: string;
     severity: string | null;
     cvssSeverities: { cvssV3: { score: number } | null; cvssV4: { score: number } | null } | null;
-  };
+  } | null;
 }
 
 export interface CodeScanningAlert {
@@ -97,13 +98,13 @@ export function fromDependabot(repo: RepoMeta, node: DependabotNode): AlertRow {
     kind: 'dependabot',
     repo: repo.fullName,
     ref: String(node.number),
-    title: line(advisory.summary),
+    title: line(advisory?.summary || `Dependabot alert ${node.number}`),
     url: `${repo.url}/security/dependabot/${node.number}`,
     openedAt: node.createdAt,
-    severity: severity(vulnerability.severity ?? advisory.severity),
-    cvss: score(advisory.cvssSeverities?.cvssV4?.score, advisory.cvssSeverities?.cvssV3?.score),
-    package: [vulnerability.package.name, version].filter(Boolean).join(' '),
-    fixVersion: vulnerability.firstPatchedVersion?.identifier ?? null,
+    severity: severity(vulnerability?.severity ?? advisory?.severity),
+    cvss: score(advisory?.cvssSeverities?.cvssV4?.score, advisory?.cvssSeverities?.cvssV3?.score),
+    package: vulnerability ? [vulnerability.package.name, version].filter(Boolean).join(' ') : null,
+    fixVersion: vulnerability?.firstPatchedVersion?.identifier ?? null,
   };
 }
 

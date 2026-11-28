@@ -288,3 +288,26 @@ test('listRepos follows pages and skips archived and disabled repositories', asy
     url: 'https://github.com/sample-org/last',
   });
 });
+
+test('Dependabot alerts are kept even if GitHub reports the feature as off', async () => {
+  // The flag may be hidden from a token that can still read the alerts; showing "not enabled" would hide them.
+  const client = github({ dependabot: () => dependabotPage([dependabotNode(1)], null, false) }).client;
+  assert.equal((await collectRepo(client, repo)).alerts.dependabot?.length, 1);
+});
+
+test('an alert without its advisory or vulnerability is listed instead of stopping the sync', async () => {
+  const nodes = [
+    dependabotNode(1, { securityVulnerability: null }),
+    dependabotNode(2, { securityAdvisory: null }),
+    dependabotNode(3, { securityVulnerability: null, securityAdvisory: null, vulnerableRequirements: null }),
+  ];
+  const result = await collectRepo(github({ dependabot: () => dependabotPage(nodes) }).client, repo);
+  assert.deepEqual(
+    result.alerts.dependabot!.map((a) => [a.title, a.severity, a.cvss, a.package, a.fixVersion]),
+    [
+      ['Prototype pollution in example-merge', 'critical', 6.9, null, null],
+      ['Dependabot alert 2', 'medium', null, 'example-merge 2.1.0', '2.1.4'],
+      ['Dependabot alert 3', 'unknown', null, null, null],
+    ],
+  );
+});

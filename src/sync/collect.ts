@@ -97,7 +97,8 @@ async function dependabot(client: GitHubClient, repo: RepoMeta): Promise<AlertRo
     do {
       const data: DependabotData = await client.graphql<DependabotData>(DEPENDABOT_QUERY, { owner, name, after });
       const { hasVulnerabilityAlertsEnabled: enabled, vulnerabilityAlerts: page } = data.repository;
-      if (!enabled) return null;
+      // The alerts win over the flag, which GitHub may hide from a token that can still read them.
+      if (!enabled && alerts.length === 0 && page.nodes.length === 0) return null;
       alerts.push(...page.nodes.map((node) => fromDependabot(repo, node)));
       after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
     } while (after);
