@@ -19,10 +19,14 @@ test('workflows that read secrets cannot be triggered by pull requests', () => {
   }
 });
 
+/** The owner's own action, followed by major version as in their other projects. Its job holds no other secret. */
+const FOLLOWED_BY_VERSION = ['mhvelplund/notify-failure@v1'];
+
 test('third-party actions are pinned to a commit', () => {
   for (const [name, text] of workflows()) {
     for (const [, action, ref] of text.matchAll(/uses:\s*([\w.-]+\/[\w./-]+)@(\S+)/g)) {
-      if (!action!.startsWith('actions/')) assert.match(ref!, /^[0-9a-f]{40}$/, `${name}: ${action}@${ref}`);
+      if (action!.startsWith('actions/') || FOLLOWED_BY_VERSION.includes(`${action}@${ref}`)) continue;
+      assert.match(ref!, /^[0-9a-f]{40}$/, `${name}: ${action}@${ref}`);
     }
   }
 });
@@ -58,4 +62,12 @@ test('the first admin\'s username is masked in the public deploy log', () => {
   // GitHub masks secrets, but prints variables in every step's environment.
   assert.match(workflow('deploy.yml'), /BOOTSTRAP_ADMIN: \$\{\{ secrets\.BOOTSTRAP_ADMIN \}\}/);
   for (const [name, text] of workflows()) assert.doesNotMatch(text, /vars\.BOOTSTRAP_ADMIN/, name);
+});
+
+test('a failed or timed-out sync sends an alert', () => {
+  const job = workflow('sync.yml').split(/^ {2}notify-failure:$/m)[1]!;
+  assert.match(job, /needs: sync\s+if: failure\(\)/);
+  assert.match(job, /uses: mhvelplund\/notify-failure@v1\n/);
+  assert.match(job, /ntfy-topic: \$\{\{ secrets\.NTFY_TOPIC \}\}/);
+  assert.deepEqual(job.match(/secrets\.\w+/g), ['secrets.NTFY_TOPIC']);
 });

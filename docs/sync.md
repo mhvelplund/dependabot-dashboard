@@ -3,6 +3,13 @@
 Read this when: you change alert fetching, snapshot publishing or starting a sync from the dashboard. Covers:
 `src/sync`, `src/worker/sync`, `src/worker/pages/sync.ts`
 
+## Failure alerts
+
+When the sync job fails or times out, whether it was scheduled or started from the dashboard, the `notify-failure` job
+in `sync.yml` sends an [ntfy.sh](https://ntfy.sh) push with
+[mhvelplund/notify-failure](https://github.com/mhvelplund/notify-failure), titled "Sync failed: <step>". It quotes the
+job's first `::error::` line, which holds counts only. Set the `NTFY_TOPIC` secret to receive it.
+
 ## Starting a sync from the dashboard (`src/worker/sync`)
 
 Admins only. The Worker holds `DISPATCH_TOKEN`, a fine-grained token that may only run workflows in `SYNC_REPOSITORY`,

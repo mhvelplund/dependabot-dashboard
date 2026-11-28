@@ -41,7 +41,7 @@ jobs:
         run: node src/sync/main.ts
 
   # Trigger logic only; the alert itself lives in mhvelplund/notify-failure. Runs when `sync` fails or times out (not on
-  # a manual cancel). Without an NTFY_TOPIC secret the action only logs a warning.
+  # a manual cancel). The topic is a secret so it is masked in every log; without it the action only logs a warning.
   notify-failure:
     needs: sync
     if: failure()
@@ -51,7 +51,7 @@ jobs:
       actions: read # list this run's jobs and steps
       checks: read # read the failed job's error annotations
     steps:
-      - uses: mhvelplund/notify-failure@c599e5a1e0822a7b21e50646d0a06a7d4614844d # v1.0.0
+      - uses: mhvelplund/notify-failure@v1
         with:
           ntfy-topic: ${{ secrets.NTFY_TOPIC }}
           title-prefix: Sync failed
