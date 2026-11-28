@@ -7,6 +7,7 @@ import { messagePage } from './pages/signin.ts';
 import { handleAuth } from './auth/oauth.ts';
 import { postApp, postRemoveApp, postRemoveUser, postRole, postUser, showAdmin } from './pages/admin-actions.ts';
 import { applyFilter, showTable } from './pages/dashboard.ts';
+import { postSync, showSync, syncStatus } from './sync/routes.ts';
 
 export interface Context {
   request: Request;
@@ -41,8 +42,6 @@ const forAdmins = (method: Method, pattern: string, handler: (c: UserContext) =>
   handler,
 });
 
-const stub = async (): Promise<Response> => pageResponse(messagePage('Not built yet', 'This page is coming.'));
-
 const ROUTES: Route[] = [
   open('GET', '/api/health', async () => Response.json({ status: 'ok' })),
   ...(['/login', '/auth/login', '/auth/callback'] as const).map((path) =>
@@ -59,9 +58,9 @@ const ROUTES: Route[] = [
   forAdmins('POST', '/admin/users', postUser),
   forAdmins('POST', '/admin/users/:login/role', postRole),
   forAdmins('POST', '/admin/users/:login/remove', postRemoveUser),
-  forAdmins('POST', '/sync', stub),
-  forAdmins('GET', '/sync', stub),
-  forAdmins('GET', '/sync/status', stub),
+  forAdmins('POST', '/sync', postSync),
+  forAdmins('GET', '/sync', showSync),
+  forAdmins('GET', '/sync/status', syncStatus),
 ];
 
 /** Every route that needs a signed-in user, for tests that check none is left open. */

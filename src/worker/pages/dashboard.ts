@@ -4,6 +4,7 @@ import { redirect } from '../auth/guard.ts';
 import { getFacets, getSyncState, type SyncState } from '../db/snapshot.ts';
 import type { User } from '../db/users.ts';
 import type { UserContext } from '../router.ts';
+import { syncReadiness } from '../sync/readiness.ts';
 import { applyFilterForm, parseTableQuery } from '../table/params.ts';
 import { queryRows } from '../table/query.ts';
 import { alertCell, alertsSubtitle } from './alerts.ts';
@@ -11,6 +12,7 @@ import { tableUrl } from './filters.ts';
 import { html, pageResponse, type SafeHtml } from './html.ts';
 import { renderLayout } from './layout.ts';
 import { overviewSubtitle, ownerSelect, repoCell, totalCards } from './overview.ts';
+import { syncControl } from './sync.ts';
 import { dataTable } from './table.ts';
 
 /** Longest table address we will redirect to; Cloudflare refuses URLs over 16 KB. */
@@ -56,6 +58,10 @@ export function showTable(spec: TableSpec) {
 
     let subtitle = 'Waiting for data.';
     if (summary) subtitle = overview ? overviewSubtitle(summary) : alertsSubtitle(summary, spec);
+    const sync =
+      user.role === 'admin'
+        ? syncControl(tableUrl(spec, query), await syncReadiness(env, summary))
+        : undefined;
     return pageResponse(
       renderLayout({
         title: spec.title,
@@ -65,6 +71,7 @@ export function showTable(spec: TableSpec) {
         subtitle,
         syncedAt: state.syncedAt,
         content,
+        headerExtra: sync,
       }),
     );
   };

@@ -1,4 +1,4 @@
-// Progressive enhancement for the column filters. Sorting and filtering work without it; see docs/web-app.md.
+// Progressive enhancement: column filter popovers and sync progress. Everything works without it; see docs/web-app.md.
 (() => {
   document.documentElement.classList.add('js');
 
@@ -129,5 +129,90 @@
 
   for (const form of document.querySelectorAll('form[data-autosubmit]')) {
     form.addEventListener('change', () => form.requestSubmit());
+  }
+
+  followSync();
+
+  /** "Sync now": starts the workflow without leaving the page, then polls it until it ends. */
+  function followSync() {
+    const form = document.querySelector('form[data-sync]');
+    if (!form) return;
+    const status = form.querySelector('[data-sync-status]');
+    const button = form.querySelector('button');
+    const INTERVAL = 5000;
+    const PATIENCE = 20 * 60 * 1000;
+    const LABELS = { queued: 'Sync queued…', running: 'Sync running…', failed: 'Last sync failed.' };
+    const active = (run) => run && (run.state === 'queued' || run.state === 'running');
+    let started = 0;
+
+    async function read(url, options) {
+      const response = await fetch(url, { ...options, headers: { accept: 'application/json' } });
+      if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      return (await response.json()).run;
+    }
+
+    function show(text, link) {
+      status.textContent = text;
+      if (!link || !link.startsWith('https://github.com/')) return;
+      const anchor = document.createElement('a');
+      anchor.href = link;
+      anchor.textContent = 'View run';
+      status.append(' ', anchor);
+    }
+
+    const idle = (text, link) => {
+      show(text, link);
+      button.disabled = false;
+    };
+
+    /** Watches run `id`; without one, waits for a started run to appear in the list. */
+    function watch(id) {
+      button.disabled = true;
+      setTimeout(async () => {
+        let run = null;
+        try {
+          run = await read(id ? `/sync/status?run=${id}` : '/sync/status');
+        } catch {
+          // A passing error: try again until patience runs out.
+        }
+        if (run && (id || active(run))) {
+          // A run we watched has finished: load the new data.
+          if (run.state === 'succeeded') return window.location.reload();
+          if (run.state === 'failed') return idle(LABELS.failed, run.url);
+          show(LABELS[run.state], run.url);
+          id = run.id;
+        }
+        if (Date.now() - started > PATIENCE) return idle('Still not finished. Reload the page to check.');
+        watch(id);
+      }, INTERVAL);
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      show('Starting sync…');
+      try {
+        const run = await read(form.action, { method: 'POST', body: new URLSearchParams(new FormData(form)) });
+        started = Date.now();
+        show(LABELS[run?.state ?? 'queued'], run?.url);
+        watch(run?.id);
+      } catch {
+        idle('Could not start the sync. Try again.');
+      }
+    });
+
+    // A scheduled run, or one started elsewhere, shows up here too.
+    read('/sync/status').then(
+      (run) => {
+        if (run?.state === 'failed') show(LABELS.failed, run.url);
+        if (!active(run)) return;
+        started = Date.now();
+        show(LABELS[run.state], run.url);
+        watch(run.id);
+      },
+      () => show('Sync status unavailable.'),
+    );
   }
 })();

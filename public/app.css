@@ -361,6 +361,13 @@ main {
   font-size: 12px;
 }
 
+.sync {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
 /* Form controls */
 
 .in {

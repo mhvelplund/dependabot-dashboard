@@ -1,7 +1,24 @@
 # Sync
 
 Read this when: you change alert fetching, snapshot publishing or starting a sync from the dashboard.
-Covers: `src/sync`
+Covers: `src/sync`, `src/worker/sync`, `src/worker/pages/sync.ts`
+
+## Starting a sync from the dashboard (`src/worker/sync`)
+
+Admins only. The Worker holds `DISPATCH_TOKEN`, a fine-grained token that may only run workflows in
+`SYNC_REPOSITORY`, and always starts `sync.yml` on `main`.
+
+| Route | Does |
+|---|---|
+| `POST /sync` | Starts a run, or returns the queued or running one. JSON `{run}` for `Accept: application/json`, else redirects to `GET /sync` |
+| `GET /sync` | Status page for use without JavaScript, with Refresh and Back |
+| `GET /sync/status[?run=id]` | `{run: {id, state, url} \| null}`; `state` is `queued`, `running`, `succeeded` or `failed` |
+
+Errors: 400 bad run id, 409 not configured, 502 GitHub unreachable or refused. Only runs of `sync.yml` are reported.
+Rendering a page calls GitHub only through the browser script, which asks for the latest run on load (so scheduled
+runs show too), polls every 5 seconds while it is active, reloads the page when a watched run succeeds, and gives up
+after 20 minutes. The button is disabled when no token or repository is configured, or when there is neither an App
+nor data to clear.
 
 ## The run (`src/sync/main.ts`, `npm run sync`)
 

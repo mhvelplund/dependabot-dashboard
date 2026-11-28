@@ -8,7 +8,7 @@ import { renderLayout } from './layout.ts';
 
 /** Everything the page can say after an action; the address only ever carries the code. */
 export const MESSAGES: Record<string, { text: string; error?: boolean }> = {
-  'app-added': { text: 'GitHub App saved. Run a sync to load its alerts.' },
+  'app-added': { text: 'GitHub App saved. Press Sync now on the Overview page to load its alerts.' },
   'app-replaced': { text: 'Private key replaced. Run a sync to check it.' },
   'app-kept': { text: 'Nothing changed: the saved key was kept.' },
   'app-removed': { text: 'GitHub App removed. Its alerts disappear at the next sync.' },
