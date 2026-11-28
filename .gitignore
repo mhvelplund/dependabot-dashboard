@@ -1,6 +1,3 @@
-# Design mockups (local only)
-.design/
-
 # Superpowers plugin output
 .superpowers/
 .worktrees/
