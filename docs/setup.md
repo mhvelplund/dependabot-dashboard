@@ -3,7 +3,8 @@
 Read this when: you deploy your own copy or change what a deployment needs. Covers: `.github/workflows`,
 `scripts/render-config.ts`
 
-Everything here is done once. Afterwards a push to `main` deploys, and the data syncs daily.
+Everything here is done once. Afterwards the data syncs daily, and with a
+[release app](#releases-and-automatic-deployment) each release deploys.
 
 ## You need
 
@@ -134,6 +135,29 @@ nobody else can install it.
 Overview → **Sync now**. It takes a few minutes. Afterwards Admin shows each App's account and "OK". Add other users on
 the same page.
 
+## Releases and automatic deployment
+
+On a push to `main`, the **Release** workflow runs the checks. If the commits call for a new version (see
+[development.md](development.md#releases)), it tags it, creates a GitHub release (a pre-release while the version is
+0.x) and deploys that tag. Other commits are deployed with the next release.
+
+It acts as a GitHub App of yours, so that it can push the version commit:
+
+1. Create a GitHub App as in step 8 (webhook off), but with **Contents: Read and write** as its only chosen permission.
+   Keep it separate from the Apps that read alerts.
+2. Generate a private key, and install the App on your dashboard repository.
+3. Store the App's **Client ID** and key, then delete the downloaded file:
+
+```bash
+gh variable set COMMITIZEN_CI_CLIENT_ID
+gh secret set COMMITIZEN_CI_PRIVATE_KEY < private-key.pem
+```
+
+If a branch rule protects `main`, let the App bypass it.
+
+Without the App, nothing is released and you deploy by hand with `gh workflow run deploy.yml`. If the deployment of a
+release fails, re-run the failed jobs, or run `gh workflow run deploy.yml --ref v<version>`.
+
 ## Troubleshooting
 
 | Symptom                                                           | Cause and fix                                                                                                                                              |
@@ -153,6 +177,8 @@ the same page.
 - **`CREDENTIALS_KEY`:** set the new value in both places (step 7), then paste every App key again.
 - **`SESSION_SECRET`:** setting a new one signs everyone out.
 - **`DISPATCH_TOKEN`:** regenerate it on GitHub and `wrangler secret put` it again.
+- **Release app key:** generate a new key, `gh secret set COMMITIZEN_CI_PRIVATE_KEY` with it, then delete the old key on
+  GitHub.
 
 ## Free-tier limits worth knowing
 

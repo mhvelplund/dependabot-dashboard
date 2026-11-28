@@ -1,0 +1,100 @@
+name: Release
+
+# On every push to main, commitizen decides from the Conventional Commits since the last tag whether to release. If so it
+# bumps the version, updates CHANGELOG.md, commits and tags as the release GitHub App, creates the GitHub release and
+# deploys that tag. See docs/setup.md.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    # The bump commit pushed below would otherwise start another release.
+    if: ${{ !startsWith(github.event.head_commit.message, 'bump:') }}
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Version and release
+    needs: test
+    # A clone without its own release app is only tested.
+    if: vars.COMMITIZEN_CI_CLIENT_ID != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      released: ${{ steps.bump.outputs.released }}
+      version: ${{ steps.bump.outputs.version }}
+    steps:
+      - id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.COMMITIZEN_CI_CLIENT_ID }}
+          private-key: ${{ secrets.COMMITIZEN_CI_PRIVATE_KEY }}
+
+      # Keeps the app token, to push the bump.
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ steps.app-token.outputs.token }}
+
+      # Commitizen only: this job holds a token that can write to the repository.
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install_args: uv pipx:commitizen
+
+      - name: Bump the version
+        id: bump
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+        run: |
+          bot="${APP_SLUG}[bot]"
+          git config user.name "$bot"
+          git config user.email "$(gh api "users/$bot" --jq .id)+$bot@users.noreply.github.com"
+
+          before="$(cz version --project)"
+          # 3 = no commits since the last tag, 21 = no commits that warrant a release.
+          cz --no-raise 3,21 bump --yes
+          after="$(cz version --project)"
+
+          if [ "$before" = "$after" ]; then
+            echo "No release-worthy commits since v$before."
+            echo "released=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Release notes: this version's changelog section without its heading.
+          cz changelog --dry-run "v$after" | tail -n +2 > "$RUNNER_TEMP/notes.md"
+          echo "released=true" >> "$GITHUB_OUTPUT"
+          echo "version=$after" >> "$GITHUB_OUTPUT"
+
+      - name: Push the bump commit and tag, and create the release
+        if: steps.bump.outputs.released == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          git push --atomic origin main "v$VERSION"
+          prerelease=()
+          # 0.x versions are pre-releases.
+          if [[ "$VERSION" == 0.* ]]; then prerelease=(--prerelease); fi
+          gh release create "v$VERSION" --verify-tag --title "v$VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" "${prerelease[@]}"
+
+  deploy:
+    needs: release
+    if: needs.release.outputs.released == 'true'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      ref: v${{ needs.release.outputs.version }}
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BOOTSTRAP_ADMIN: ${{ secrets.BOOTSTRAP_ADMIN }}

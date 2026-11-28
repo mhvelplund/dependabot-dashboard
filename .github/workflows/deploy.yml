@@ -1,8 +1,20 @@
 name: Deploy
 
+# Called by release.yml with the tag it released, or started by hand on any branch or tag.
 on:
-  push:
-    branches: [main]
+  workflow_call:
+    inputs:
+      ref:
+        description: Tag to deploy
+        type: string
+        required: true
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: false
+      CLOUDFLARE_ACCOUNT_ID:
+        required: false
+      BOOTSTRAP_ADMIN:
+        required: false
   workflow_dispatch:
 
 permissions:
@@ -25,6 +37,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # Empty when started by hand: the chosen branch or tag.
+          ref: ${{ inputs.ref }}
           persist-credentials: false
 
       # Only what the deployment uses; the pre-commit tools in mise.toml are for development.

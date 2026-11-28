@@ -15,7 +15,8 @@ A private dashboard of open GitHub security alerts across several accounts, on C
 - Before committing, run `npm test`, `npm run lint` and `npm run typecheck` (tools come from `mise.toml`).
 - Keep the commit hooks installed (`pre-commit install`); do not bypass them.
 - Conventional Commits.
-- A push to `main` deploys.
+- A push to `main` with `feat`, `fix`, `refactor`, `perf` or breaking commits releases and deploys. Never edit the
+  version or `CHANGELOG.md` by hand.
 
 ## Commands
 
