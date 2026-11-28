@@ -53,6 +53,7 @@ The deployed Worker starts at `src/worker/index.ts` and contains none of this.
 | `eslint` (with `--fix`)                                                                 | Lint errors and warnings                  |
 | `type check`                                                                            | TypeScript errors anywhere in the project |
 | `actionlint`                                                                            | Mistakes in `.github/workflows`           |
+| `tests` (before a push only)                                                            | Failing tests (`npm test`)                |
 
 A hook that fixes a file stops the commit: stage the change and commit again. Run everything with
 `pre-commit run --all-files`. Third-party text in `public/fonts` and the lockfile are excluded.
