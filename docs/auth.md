@@ -12,6 +12,13 @@ Covers: `src/worker/auth`, `src/worker/db/users.ts`, `src/worker/router.ts`
   (`safeNextPath`).
 - Members get the "You don't have access to Admin" page (403) on admin routes.
 
+## GitHub sign-in
+
+`auth/oauth.ts`: authorization code flow with `state` and PKCE against a GitHub **OAuth App that requests no scopes**.
+The token is used once to read the account's id and login, then dropped. The pending state lives in the
+`__Host-oauth` cookie (10 minutes). A destination too long for a cookie falls back to its page without filters.
+Sign-in is off unless `SESSION_SECRET`, `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are set.
+
 ## Sessions
 
 `__Host-session` is `payload.signature` (HMAC-SHA256 with `SESSION_SECRET`, at least 32 characters), valid 7 days. It

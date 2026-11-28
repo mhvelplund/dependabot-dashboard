@@ -287,6 +287,16 @@ main {
   padding: 0;
 }
 
+.notice a.signin {
+  display: inline-flex;
+  align-items: center;
+  color: var(--strong);
+}
+
+.notice a.signin:hover {
+  text-decoration: none;
+}
+
 /* Overview */
 
 .totals {

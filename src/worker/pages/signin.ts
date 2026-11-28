@@ -9,7 +9,20 @@ const card = (title: string, body: SafeHtml): SafeHtml =>
     html`<main class="solo"><section class="card notice"><div class="brand">${shieldIcon}<span>Security Dashboard</span></div><h1>${title}</h1>${body}</section></main>`,
   );
 
-export const loginPage = (): SafeHtml => card('Sign in', html`<p>This dashboard is private.</p>`);
+const signInLink = (next: string, text: string): SafeHtml =>
+  html`<a class="bt p signin" href="/auth/login?next=${encodeURIComponent(next)}">${text}</a>`;
+
+export const loginPage = (next: string): SafeHtml =>
+  card('Sign in', html`<p>This dashboard is private.</p>${signInLink(next, 'Sign in with GitHub')}`);
+
+export const signInErrorPage = (message: string): SafeHtml =>
+  card('Sign-in failed', html`<p>${message}</p><a href="/login">Back to sign-in</a>`);
+
+export const notAllowedPage = (login: string): SafeHtml =>
+  card(
+    'No access',
+    html`<p>The GitHub account <strong>${login}</strong> is not on the allowlist. Ask an admin to add it.</p><a href="/login">Back to sign-in</a>`,
+  );
 
 export const messagePage = (title: string, message: string): SafeHtml =>
   card(title, html`<p>${message}</p><a href="/">Back to Overview</a>`);

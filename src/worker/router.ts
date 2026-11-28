@@ -3,7 +3,8 @@ import { isSameOrigin, requireAdmin, requireUser } from './auth/guard.ts';
 import type { User } from './db/users.ts';
 import type { Deps, Env } from './env.ts';
 import { pageResponse } from './pages/html.ts';
-import { loginPage, messagePage } from './pages/signin.ts';
+import { messagePage } from './pages/signin.ts';
+import { handleAuth } from './auth/oauth.ts';
 import { applyFilter, showTable } from './pages/dashboard.ts';
 
 export interface Context {
@@ -43,7 +44,10 @@ const stub = async (): Promise<Response> => pageResponse(messagePage('Not built 
 
 const ROUTES: Route[] = [
   open('GET', '/api/health', async () => Response.json({ status: 'ok' })),
-  open('GET', '/login', async () => pageResponse(loginPage())),
+  ...(['/login', '/auth/login', '/auth/callback'] as const).map((path) =>
+    open('GET', path, ({ request, env, deps }) => handleAuth(request, env, deps)),
+  ),
+  open('POST', '/auth/logout', ({ request, env, deps }) => handleAuth(request, env, deps)),
   ...Object.values(TABLES).flatMap((table) => [
     forUsers('GET', table.path, showTable(table)),
     forUsers('POST', table.path, applyFilter(table)),
