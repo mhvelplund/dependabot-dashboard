@@ -1,7 +1,7 @@
 # Architecture
 
 Read this when: you are new to the project, or a change crosses the web app and the sync job.
-Covers: (none yet)
+Covers: `src/worker`, `src/shared`, `src/worker/index.ts`
 
 A private dashboard of open GitHub security alerts across several accounts.
 

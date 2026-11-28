@@ -1,0 +1,10 @@
+# Copy to .dev.vars (gitignored) for `npm run dev`.
+SESSION_SECRET=replace-with-output-of-openssl-rand-base64-48
+CREDENTIALS_KEY=replace-with-output-of-openssl-rand-base64-32
+BOOTSTRAP_ADMIN=your-github-username
+SYNC_REPOSITORY=your-account/your-dashboard-repo
+# Only needed to try the real GitHub sign-in locally.
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+# Leave empty locally: src/dev.ts fakes the GitHub Actions API.
+DISPATCH_TOKEN=

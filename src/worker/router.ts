@@ -1,0 +1,126 @@
+import { TABLES } from '../shared/columns.ts';
+import { isSameOrigin, requireAdmin, requireUser } from './auth/guard.ts';
+import type { User } from './db/users.ts';
+import type { Deps, Env } from './env.ts';
+import { pageResponse } from './pages/html.ts';
+import { loginPage, messagePage } from './pages/signin.ts';
+
+export interface Context {
+  request: Request;
+  env: Env;
+  deps: Deps;
+  url: URL;
+  params: Record<string, string>;
+}
+export type UserContext = Context & { user: User };
+
+type Method = 'GET' | 'POST';
+type Route =
+  | { method: Method; pattern: string; access: 'public'; handler: (c: Context) => Promise<Response> }
+  | { method: Method; pattern: string; access: 'user' | 'admin'; handler: (c: UserContext) => Promise<Response> };
+
+const open = (method: Method, pattern: string, handler: (c: Context) => Promise<Response>): Route => ({
+  method,
+  pattern,
+  access: 'public',
+  handler,
+});
+const forUsers = (method: Method, pattern: string, handler: (c: UserContext) => Promise<Response>): Route => ({
+  method,
+  pattern,
+  access: 'user',
+  handler,
+});
+const forAdmins = (method: Method, pattern: string, handler: (c: UserContext) => Promise<Response>): Route => ({
+  method,
+  pattern,
+  access: 'admin',
+  handler,
+});
+
+const stub = async (): Promise<Response> => pageResponse(messagePage('Not built yet', 'This page is coming.'));
+
+const ROUTES: Route[] = [
+  open('GET', '/api/health', async () => Response.json({ status: 'ok' })),
+  open('GET', '/login', async () => pageResponse(loginPage())),
+  ...Object.values(TABLES).flatMap((table) => [
+    forUsers('GET', table.path, stub),
+    forUsers('POST', table.path, stub),
+  ]),
+  forAdmins('GET', '/admin', stub),
+  forAdmins('POST', '/admin/apps', stub),
+  forAdmins('POST', '/admin/apps/:id/remove', stub),
+  forAdmins('POST', '/admin/users', stub),
+  forAdmins('POST', '/admin/users/:login/role', stub),
+  forAdmins('POST', '/admin/users/:login/remove', stub),
+  forAdmins('POST', '/sync', stub),
+  forAdmins('GET', '/sync', stub),
+  forAdmins('GET', '/sync/status', stub),
+];
+
+/** Every route that needs a signed-in user, for tests that check none is left open. */
+export const PRIVATE_ROUTES = ROUTES.filter((r) => r.access !== 'public').map(({ method, pattern, access }) => ({
+  method,
+  pattern,
+  access,
+}));
+
+function match(pattern: string, path: string): Record<string, string> | null {
+  const expected = pattern.split('/');
+  const actual = path.split('/');
+  if (expected.length !== actual.length) return null;
+  const params: Record<string, string> = {};
+  for (const [i, part] of expected.entries()) {
+    if (!part.startsWith(':')) {
+      if (part !== actual[i]) return null;
+    } else {
+      try {
+        params[part.slice(1)] = decodeURIComponent(actual[i]!);
+      } catch {
+        return null;
+      }
+      if (!params[part.slice(1)]) return null;
+    }
+  }
+  return params;
+}
+
+async function route(request: Request, env: Env, deps: Deps): Promise<Response> {
+  const url = new URL(request.url);
+  const method = request.method === 'HEAD' ? 'GET' : request.method;
+  const candidates = ROUTES.flatMap((r) => {
+    const params = match(r.pattern, url.pathname);
+    return params ? [{ route: r, params }] : [];
+  });
+  if (candidates.length === 0) {
+    return pageResponse(messagePage('Page not found', 'There is nothing at this address.'), 404);
+  }
+  const found = candidates.find((c) => c.route.method === method);
+  if (!found) return pageResponse(messagePage('Method not allowed', 'This address does not accept that request.'), 405);
+
+  // Checked before anything touches the database, so a cross-site request never does.
+  if (method !== 'GET' && !isSameOrigin(request)) {
+    return pageResponse(messagePage('Request refused', 'The request did not come from this site.'), 403);
+  }
+
+  const context: Context = { request, env, deps, url, params: found.params };
+  if (found.route.access === 'public') return found.route.handler(context);
+  const guard = found.route.access === 'admin' ? requireAdmin : requireUser;
+  const user = await guard(request, env, deps);
+  return user instanceof Response ? user : found.route.handler({ ...context, user });
+}
+
+const defaultDeps: Deps = {
+  // Wrapped: calling the global fetch as a method of another object throws in Workers.
+  fetch: (input, init) => fetch(input, init),
+  now: () => new Date(),
+};
+
+export async function handle(request: Request, env: Env, deps: Deps = defaultDeps): Promise<Response> {
+  try {
+    return await route(request, env, deps);
+  } catch (error) {
+    console.error('Request failed:', error instanceof Error ? `${error.name}: ${error.message}` : 'unknown error');
+    return pageResponse(messagePage('Something went wrong', 'The request could not be completed.'), 500);
+  }
+}

@@ -1,7 +1,7 @@
 # Development
 
 Read this when: you run, test or debug the project locally.
-Covers: `mise.toml`, `package.json`, `tsconfig.json`, `eslint.config.js`, `tests`
+Covers: `mise.toml`, `package.json`, `tsconfig.json`, `eslint.config.js`, `tests`, `src/dev.ts`, `scripts/render-config.ts`, `.dev.vars.example`
 
 ## Tools
 
@@ -14,6 +14,28 @@ npm ci
 
 Run commands in a shell with mise activated, or prefix them with `mise exec --`.
 
+## Run locally
+
+```bash
+cp .dev.vars.example .dev.vars   # then fill in the two generated secrets
+npm run db:local                 # create or update the local database
+npm run dev                      # http://localhost:8787
+```
+
+`npm run dev` renders `wrangler.jsonc` and starts `src/dev.ts`, which adds two localhost-only routes:
+
+| URL | Effect |
+|---|---|
+| `/dev/login?user=<name>&role=admin\|member` | Sign in without GitHub |
+| `/dev/seed?set=mockup\|large` | Load sample data (mockup numbers, or 1,000 alerts) |
+
+The deployed Worker starts at `src/worker/index.ts` and contains none of this.
+
+## Deployment configuration
+
+`wrangler.jsonc` is generated (and gitignored) by `scripts/render-config.ts` from `DOMAIN`, `D1_DATABASE_ID`,
+`BOOTSTRAP_ADMIN` and `SYNC_REPOSITORY` (or `GITHUB_REPOSITORY`). Edit the script, not the file.
+
 ## Checks
 
 ```bash
@@ -24,3 +46,6 @@ npm run typecheck
 
 Node runs the TypeScript directly, so imports carry `.ts` extensions and only erasable syntax is allowed (no enums or
 parameter properties).
+
+Tests run the real request handler against an in-memory SQLite database with the real migrations
+(`tests/helpers/db.ts`, `tests/helpers/app.ts`).
