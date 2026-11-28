@@ -21,6 +21,18 @@ new column needs a cell in `pages/alerts.ts` or `pages/overview.ts` only if it n
 - "Not enabled" is "—", never `0`.
 - Link to GitHub only through `safeGitHubUrl`.
 
+## Browser script
+
+`public/app.js` is the only script, with no build step. Everything it does is optional: without it the filters are
+plain `<details>` forms and sorting is plain links. It keeps one popover open, closes it on Escape or an outside click,
+places it `fixed` so the scrolling table cannot clip it (a bottom sheet on phones), searches checklists, runs
+Select all / Clear on the **displayed** items, and, as in a spreadsheet, applies only the displayed checked items when
+a search is active. It also submits the owner select.
+
+Elements with `.js-only` are hidden without the script; `.nojs-only` is hidden with it.
+
+There is no automated browser test: check popovers at 1280 px and 390 px, and with JavaScript off, after changing it.
+
 ## Look
 
 The design mockups live in the local, gitignored `.design/` folder. `public/app.css` carries their palette (CSS

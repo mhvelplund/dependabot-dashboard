@@ -414,7 +414,7 @@ section[aria-label='Alerts'] .table-box {
 
 table.data {
   width: 100%;
-  min-width: 1000px;
+  min-width: 960px;
   border-collapse: collapse;
 }
 
@@ -435,7 +435,7 @@ table.t-secret_scanning {
 }
 
 .data th {
-  padding: 8px 12px;
+  padding: 8px;
   font-weight: 600;
   vertical-align: middle;
 }
@@ -456,6 +456,13 @@ table.t-secret_scanning {
   gap: 6px;
   min-height: 32px;
   color: inherit;
+  white-space: nowrap;
+}
+
+/* Seven columns: let long headings wrap so the table fits a laptop screen. */
+.t-dependabot .sort,
+.t-code_scanning .sort {
+  white-space: normal;
 }
 
 .sort:hover {
@@ -476,11 +483,11 @@ table.t-secret_scanning {
 }
 
 .data td {
-  padding: 14px 12px;
+  padding: 14px 8px;
 }
 
 .t-repos td {
-  padding: 12px;
+  padding: 12px 8px;
 }
 
 .data th:first-child,
@@ -508,7 +515,7 @@ table.t-secret_scanning {
 }
 
 .data td.title {
-  min-width: 240px;
+  min-width: 200px;
   overflow-wrap: anywhere;
 }
 
@@ -774,9 +781,7 @@ table.t-secret_scanning {
   }
 
   .links {
-    flex-direction: row;
-    max-width: 100%;
-    overflow-x: auto;
+    flex-flow: row wrap;
   }
 
   .side > .links:first-of-type {
@@ -785,6 +790,7 @@ table.t-secret_scanning {
   }
 
   .links a {
+    padding: 8px 10px;
     white-space: nowrap;
   }
 
