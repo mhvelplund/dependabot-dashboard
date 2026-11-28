@@ -35,6 +35,8 @@ export function pageResponse(body: SafeHtml, status = 200, headers: Record<strin
       'cache-control': 'private, no-store',
       'content-security-policy': CONTENT_SECURITY_POLICY,
       'referrer-policy': 'same-origin',
+      // Browsers ignore this over plain HTTP, so local development is unaffected.
+      'strict-transport-security': 'max-age=31536000',
       'x-content-type-options': 'nosniff',
       ...headers,
     },

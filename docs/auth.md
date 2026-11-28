@@ -6,6 +6,8 @@ Read this when: you change sign-in, sessions, roles, the Admin page or credentia
 
 ## Access rules
 
+- The deployed Worker (`src/worker/index.ts`) redirects plain HTTP to HTTPS before anything else, and pages send
+  `Strict-Transport-Security`.
 - Every route in `router.ts` is declared `public`, `user` or `admin`; the router applies the guard, handlers never do it
   themselves. `PRIVATE_ROUTES` is exported so a test can prove that none is open.
 - Requests other than GET/HEAD must carry an `Origin` equal to the request's own, checked before any database access.
