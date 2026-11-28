@@ -143,3 +143,8 @@ test('the released tag is deployed with the deployment secrets only', () => {
     'secrets.BOOTSTRAP_ADMIN',
   ]);
 });
+
+test('the job with the app token restores no cache', () => {
+  // Any job on main, including those that run dependency code, can write to the cache.
+  assert.match(job('release.yml', 'release'), /install_args: uv pipx:commitizen\n {10}cache: false\n/);
+});

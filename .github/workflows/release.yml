@@ -49,6 +49,7 @@ jobs:
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           install_args: uv pipx:commitizen
+          cache: false
 
       - name: Bump the version
         id: bump
@@ -61,14 +62,23 @@ jobs:
           git config user.email "$(gh api "users/$bot" --jq .id)+$bot@users.noreply.github.com"
 
           before="$(cz version --project)"
-          # 3 = no commits since the last tag, 21 = no commits that warrant a release.
-          cz --no-raise 3,21 bump --yes
-          after="$(cz version --project)"
+          after="$before"
+          # Release only the commit that was tested. If main has moved on, the run for the newer commit does it.
+          if [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ]; then
+            # 3 = no commits since the last tag, 21 = no commits that warrant a release.
+            cz --no-raise 3,21 bump --yes
+            after="$(cz version --project)"
+          fi
 
           if [ "$before" = "$after" ]; then
-            echo "No release-worthy commits since v$before."
-            echo "released=false" >> "$GITHUB_OUTPUT"
-            exit 0
+            # An earlier run may have pushed a version and then failed to create its release: finish that one.
+            if [[ "$(git log -1 --format=%s "v$before")" != "bump: "* ]] || gh release view "v$before" > /dev/null 2>&1
+            then
+              echo "Nothing to release after v$before."
+              echo "released=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "v$before has no release yet."
           fi
           # Release notes: this version's changelog section without its heading.
           cz changelog --dry-run "v$after" | tail -n +2 > "$RUNNER_TEMP/notes.md"

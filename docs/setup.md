@@ -155,8 +155,9 @@ gh secret set COMMITIZEN_CI_PRIVATE_KEY < private-key.pem
 
 If a branch rule protects `main`, let the App bypass it.
 
-Without the App, nothing is released and you deploy by hand with `gh workflow run deploy.yml`. If the deployment of a
-release fails, re-run the failed jobs, or run `gh workflow run deploy.yml --ref v<version>`.
+Without the App, nothing is released and you deploy by hand with `gh workflow run deploy.yml`. If a run fails after
+pushing a version, re-run its failed jobs: a missing release is then created, and the deployment is tried again. A
+release can also be deployed with `gh workflow run deploy.yml --ref v<version>`.
 
 ## Troubleshooting
 
