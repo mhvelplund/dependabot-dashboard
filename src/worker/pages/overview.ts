@@ -1,6 +1,7 @@
-import { TABLES, type Column } from '../../shared/columns.ts';
+import { REPO_COUNT_COLUMNS, TABLES, type Column } from '../../shared/columns.ts';
 import { KINDS, type Kind, type Summary } from '../../shared/model.ts';
 import { toSearchParams, type TableQuery } from '../table/params.ts';
+import { tableUrl } from './filters.ts';
 import { listWords } from './format.ts';
 import { html, safeGitHubUrl, type SafeHtml } from './html.ts';
 
@@ -40,6 +41,17 @@ export function ownerSelect(owners: string[], query: TableQuery): SafeHtml {
   )}</select></label><button type="submit" class="bt nojs-only">Apply</button></form>`;
 }
 
+/** A count that leads to the alerts behind it: the kind's table, filtered to one repository. */
+function countLink(kind: Kind, repo: string, count: unknown): SafeHtml {
+  const spec = TABLES[kind];
+  const url = tableUrl(spec, {
+    sort: spec.defaultSort,
+    page: 1,
+    filters: { repo: { type: 'include', values: [repo] } },
+  });
+  return html`<a href="${url}" aria-label="${CARD_TITLES[kind]} in ${repo}: ${count}">${count}</a>`;
+}
+
 export function repoCell(column: Column, row: Record<string, unknown>): SafeHtml {
   if (column.key === 'repo') {
     return html`<td><a class="strong" href="${safeGitHubUrl(String(row.url))}">${row.full_name}</a></td>`;
@@ -49,7 +61,11 @@ export function repoCell(column: Column, row: Record<string, unknown>): SafeHtml
     return html`<td><span class="pill plain">${label}</span></td>`;
   }
   const value = row[column.sql];
-  return value === null
-    ? html`<td class="num muted"><span title="Not enabled">—</span><span class="sr">Not enabled</span></td>`
-    : html`<td class="num">${value}</td>`;
+  if (value === null) {
+    return html`<td class="num muted"><span title="Not enabled">—</span><span class="sr">Not enabled</span></td>`;
+  }
+  const kind = KINDS.find((k) => REPO_COUNT_COLUMNS[k] === column.sql);
+  // Nothing to show behind a zero.
+  const link = kind && Number(value) > 0 && countLink(kind, String(row.full_name), value);
+  return html`<td class="num">${link || value}</td>`;
 }

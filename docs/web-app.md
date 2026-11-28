@@ -10,6 +10,8 @@ Read this when: you change pages, tables, filters, styling or browser JavaScript
 | `/`                                                                | Overview: totals per alert kind and per-repository counts, with an owner select |
 | `/advisories`, `/dependabot`, `/code-scanning`, `/secret-scanning` | One table each                                                                  |
 
+On the overview, each count above zero links to that kind's table filtered to the repository (`?repo=owner/name`).
+
 `pages/dashboard.ts` handles all five: `GET` renders, `POST` applies a filter popover and answers `303` to the canonical
 `GET` address (or back with `notice=too-large` past 8,000 characters). Columns come from the registry, so a new column
 needs a cell in `pages/alerts.ts` or `pages/overview.ts` only if it needs special formatting.
