@@ -38,5 +38,5 @@ export async function requireUser(request: Request, env: Env, deps: Deps): Promi
 export async function requireAdmin(request: Request, env: Env, deps: Deps): Promise<User | Response> {
   const user = await requireUser(request, env, deps);
   if (user instanceof Response || user.role === 'admin') return user;
-  return pageResponse(deniedPage(), 403);
+  return pageResponse(deniedPage(user), 403);
 }

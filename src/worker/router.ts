@@ -4,6 +4,7 @@ import type { User } from './db/users.ts';
 import type { Deps, Env } from './env.ts';
 import { pageResponse } from './pages/html.ts';
 import { loginPage, messagePage } from './pages/signin.ts';
+import { applyFilter, showTable } from './pages/dashboard.ts';
 
 export interface Context {
   request: Request;
@@ -44,8 +45,8 @@ const ROUTES: Route[] = [
   open('GET', '/api/health', async () => Response.json({ status: 'ok' })),
   open('GET', '/login', async () => pageResponse(loginPage())),
   ...Object.values(TABLES).flatMap((table) => [
-    forUsers('GET', table.path, stub),
-    forUsers('POST', table.path, stub),
+    forUsers('GET', table.path, showTable(table)),
+    forUsers('POST', table.path, applyFilter(table)),
   ]),
   forAdmins('GET', '/admin', stub),
   forAdmins('POST', '/admin/apps', stub),
