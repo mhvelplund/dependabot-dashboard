@@ -1,5 +1,8 @@
-# Checks run on every commit. Run `pre-commit install` once per clone; the tools come from mise.toml.
+# Checks run on every commit and again before a push. Run `pre-commit install` once per clone (it installs both hooks);
+# the tools come from mise.toml.
 minimum_pre_commit_version: "4.0.0"
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit, pre-push]
 
 # Copied from upstream, or generated.
 exclude: ^(public/fonts/|package-lock\.json$)

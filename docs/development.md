@@ -11,7 +11,7 @@ Read this when: you run, test or debug the project locally. Covers: `mise.toml`,
 ```bash
 mise install         # once per clone
 npm ci
-pre-commit install   # once per clone: run the checks on every commit
+pre-commit install   # once per clone: run the checks on every commit and push
 ```
 
 Run commands in a shell with mise activated, or prefix them with `mise exec --`.
@@ -43,7 +43,7 @@ The deployed Worker starts at `src/worker/index.ts` and contains none of this.
 
 ## Commit hooks
 
-`.pre-commit-config.yaml` runs these on the files being committed:
+`.pre-commit-config.yaml` runs these on the files being committed, and again on the files being pushed:
 
 | Hook                                                                                    | Catches or fixes                          |
 |-----------------------------------------------------------------------------------------|-------------------------------------------|
