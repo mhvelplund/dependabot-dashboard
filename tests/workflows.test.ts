@@ -77,3 +77,17 @@ test('a failed or timed-out sync sends an alert', () => {
   assert.match(job, /ntfy-topic: \$\{\{ secrets\.NTFY_TOPIC \}\}/);
   assert.deepEqual(job.match(/secrets\.\w+/g), ['secrets.NTFY_TOPIC']);
 });
+
+test('releases follow the package version, and breaking changes stay on 0.x', () => {
+  const config = readFileSync(join(root, '.cz.toml'), 'utf8');
+  for (const line of [
+    'name = "cz_conventional_commits"',
+    'version_provider = "npm"',
+    'tag_format = "v$version"',
+    'major_version_zero = true',
+    'update_changelog_on_bump = true',
+    'bump_message = "bump: version $current_version → $new_version"',
+  ]) {
+    assert.ok(config.split('\n').includes(line), line);
+  }
+});

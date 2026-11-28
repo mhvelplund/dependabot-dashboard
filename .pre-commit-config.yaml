@@ -1,11 +1,11 @@
-# Checks run on every commit and again before a push. Run `pre-commit install` once per clone (it installs both hooks);
-# the tools come from mise.toml.
+# Checks run on every commit and again before a push. Run `pre-commit install` once per clone (it installs all the
+# hooks); the tools come from mise.toml.
 minimum_pre_commit_version: "4.0.0"
-default_install_hook_types: [pre-commit, pre-push]
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
 default_stages: [pre-commit, pre-push]
 
 # Copied from upstream, or generated.
-exclude: ^(public/fonts/|package-lock\.json$)
+exclude: ^(public/fonts/|package-lock\.json$|CHANGELOG\.md$)
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -45,6 +45,18 @@ repos:
         entry: mise exec -- npm test
         stages: [pre-push]
         # Every push, whatever changed: some tests check the docs and workflows.
+        always_run: true
+        pass_filenames: false
+      - id: commitizen
+        name: conventional commit message
+        language: system
+        entry: mise exec -- cz check --allow-abort --commit-msg-file
+        stages: [commit-msg]
+      - id: commitizen-range
+        name: conventional commit messages in the pushed range
+        language: system
+        entry: mise exec -- bash -c 'cz check --rev-range "${PRE_COMMIT_FROM_REF}..${PRE_COMMIT_TO_REF}"'
+        stages: [pre-push]
         always_run: true
         pass_filenames: false
       - id: actionlint
