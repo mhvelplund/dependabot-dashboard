@@ -1,0 +1,29 @@
+## v0.2.0 (2026-11-28)
+
+### Feat
+
+- link overview counts to the repository's alerts
+
+## v0.1.0 (2026-11-28)
+
+### Feat
+
+- describe the app's own data with zod schemas
+- start and track syncs from the dashboard
+- publish snapshots from the sync job
+- collect and normalise alerts
+- add GitHub App client
+- add admin for apps and users
+- sign in with GitHub
+- enhance filter popovers
+- render overview and alert tables
+- add sessions, roles, routing and local dev
+- add table filtering, sorting and paging
+- add schema and snapshot publishing
+- add alert model, columns and fixtures
+
+### Fix
+
+- redirect plain HTTP to HTTPS
+- mask the first admin in deploy logs and close setup gaps
+- never hide or choke on unusual Dependabot data
