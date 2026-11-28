@@ -10,7 +10,7 @@ the data.
 - Reads alerts through your own private GitHub Apps (read-only permissions), one per account. Their keys are stored
   encrypted.
 - Syncs daily, or when an admin presses **Sync now**.
-- No framework and no runtime dependencies.
+- No framework. [zod](https://zod.dev) is the only runtime dependency.
 
 ## Documentation
 

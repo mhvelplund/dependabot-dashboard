@@ -2,6 +2,7 @@
  * Sign-in with a GitHub OAuth App that asks for no scopes. The access token is used once, to learn who signed in, and
  * then dropped.
  */
+import { z } from 'zod';
 import { base64urlDecode, base64urlEncode } from '../../shared/base64.ts';
 import { signInUser } from '../db/users.ts';
 import type { Deps, Env } from '../env.ts';
@@ -19,11 +20,8 @@ const OAUTH_TTL_SECONDS = 600;
 const MAX_NEXT_LENGTH = 2000;
 const USER_AGENT = 'security-dashboard';
 
-interface Pending {
-  state: string;
-  verifier: string;
-  next: string;
-}
+const pendingSchema = z.object({ state: z.string().min(1), verifier: z.string().min(1), next: z.string() });
+type Pending = z.infer<typeof pendingSchema>;
 
 const isConfigured = (env: Env): boolean =>
   Boolean(isUsableSessionSecret(env.SESSION_SECRET) && env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET);
@@ -36,9 +34,7 @@ function readPending(request: Request): Pending | null {
   const bytes = base64urlDecode(parseCookies(request.headers.get('cookie'))[OAUTH_COOKIE] ?? '');
   if (!bytes) return null;
   try {
-    const { state, verifier, next } = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
-    if (typeof state !== 'string' || typeof verifier !== 'string' || typeof next !== 'string') return null;
-    return state && verifier ? { state, verifier, next } : null;
+    return pendingSchema.safeParse(JSON.parse(new TextDecoder().decode(bytes))).data ?? null;
   } catch {
     return null;
   }

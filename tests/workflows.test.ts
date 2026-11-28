@@ -44,11 +44,17 @@ test('the sync runs daily and on demand, one at a time', () => {
   assert.match(sync, /concurrency:\s+group: sync\s+cancel-in-progress: false/);
 });
 
-test('the sync job runs without installing npm packages', () => {
-  assert.doesNotMatch(workflow('sync.yml'), /npm (ci|install)/);
+test('zod is the only runtime dependency', () => {
+  const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { dependencies: object };
+  assert.deepEqual(Object.keys(manifest.dependencies), ['zod']);
+});
+
+test('the sync job needs only the runtime dependencies', () => {
+  assert.match(workflow('sync.yml'), /run: npm ci --omit=dev\n/);
   const copy = mkdtempSync(join(tmpdir(), 'sync-'));
   try {
     cpSync(join(root, 'src'), join(copy, 'src'), { recursive: true });
+    cpSync(join(root, 'node_modules', 'zod'), join(copy, 'node_modules', 'zod'), { recursive: true });
     writeFileSync(join(copy, 'package.json'), '{"type":"module"}');
     const run = spawnSync(process.execPath, ['src/sync/main.ts'], { cwd: copy, env: {}, encoding: 'utf8' });
     assert.match(run.stderr, /Sync failed: Missing environment variable CLOUDFLARE_ACCOUNT_ID/);

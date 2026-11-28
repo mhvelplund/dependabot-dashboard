@@ -1,30 +1,36 @@
 /** The sign-in allowlist. `login` compares case-insensitively, as GitHub does. */
 import type { D1Database } from '@cloudflare/workers-types';
+import { z } from 'zod';
+import { parseOwn } from '../../shared/validation.ts';
 
-export type Role = 'member' | 'admin';
+export const roleSchema = z.enum(['member', 'admin']);
+export type Role = z.infer<typeof roleSchema>;
 
-export interface User {
-  login: string;
-  role: Role;
-  githubId: number | null;
-  addedAt: string;
-}
+export const userSchema = z.object({
+  login: z.string().min(1),
+  role: roleSchema,
+  /** Null until the first sign-in. */
+  githubId: z.int().nullable(),
+  addedAt: z.string(),
+});
+export type User = z.infer<typeof userSchema>;
 
 const SELECT = 'SELECT login, role, github_id AS githubId, added_at AS addedAt FROM users';
 const GITHUB_LOGIN = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/;
 
 export async function listUsers(db: D1Database): Promise<User[]> {
-  const { results } = await db.prepare(`${SELECT} ORDER BY added_at, login`).all<User>();
-  return results;
+  const { results } = await db.prepare(`${SELECT} ORDER BY added_at, login`).all();
+  return parseOwn(z.array(userSchema), results, 'The user list');
 }
 
-export async function findByGithubId(db: D1Database, id: number): Promise<User | null> {
-  return db.prepare(`${SELECT} WHERE github_id = ?`).bind(id).first<User>();
+async function findOne(db: D1Database, where: string, value: string | number): Promise<User | null> {
+  const row = await db.prepare(`${SELECT} WHERE ${where} = ?`).bind(value).first();
+  return parseOwn(userSchema.nullable(), row, 'A user');
 }
 
-async function findByLogin(db: D1Database, login: string): Promise<User | null> {
-  return db.prepare(`${SELECT} WHERE login = ?`).bind(login).first<User>();
-}
+export const findByGithubId = (db: D1Database, id: number): Promise<User | null> => findOne(db, 'github_id', id);
+
+const findByLogin = (db: D1Database, login: string): Promise<User | null> => findOne(db, 'login', login);
 
 /**
  * The allowlisted user for a verified GitHub identity, or null. The numeric id is bound on first sign-in and wins from

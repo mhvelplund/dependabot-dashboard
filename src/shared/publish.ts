@@ -2,8 +2,10 @@
  * Writes a snapshot next to the current one, switches the dashboard to it with a single statement, then deletes the
  * rest. A failure at any earlier point leaves the dashboard on the old data.
  */
-import { severityRank, type AlertRow, type RepoRow, type Snapshot } from './model.ts';
+import { severityRank, snapshotSchema, type AlertRow, type RepoRow, type Snapshot } from './model.ts';
+import type { AlertRecord, RepoRecord } from './records.ts';
 import type { SqlClient } from './sql.ts';
+import { parseOwn } from './validation.ts';
 
 const MAX_ROWS = 500;
 /** Characters per bound JSON parameter; keeps it under D1's 2 MB value limit even for multi-byte text. */
@@ -11,7 +13,7 @@ const MAX_CHARS = 500_000;
 
 type Row = Record<string, string | number | null>;
 
-const repoRecord = (r: RepoRow): Row => ({
+const repoRecord = (r: RepoRow): RepoRecord => ({
   full_name: r.fullName,
   owner: r.owner,
   visibility: r.visibility,
@@ -23,7 +25,7 @@ const repoRecord = (r: RepoRow): Row => ({
   total_open: r.totalOpen,
 });
 
-const alertRecord = (a: AlertRow): Row => ({
+const alertRecord = (a: AlertRow): AlertRecord => ({
   kind: a.kind,
   repo: a.repo,
   ref: a.ref,
@@ -75,14 +77,16 @@ export async function publishSnapshot(
   opts: { id: string; syncedAt: string; notice?: 'no-apps'; maxRows?: number },
 ): Promise<void> {
   const maxRows = opts.maxRows ?? MAX_ROWS;
-  await insert(db, 'alerts', opts.id, snapshot.alerts.map(alertRecord), maxRows);
-  await insert(db, 'repos', opts.id, snapshot.repos.map(repoRecord), maxRows);
-  const facets = Object.entries(snapshot.facets).map(([table_id, data]) => ({ table_id, data: JSON.stringify(data) }));
+  // Checked before anything is written.
+  const checked = parseOwn(snapshotSchema, snapshot, 'The snapshot');
+  await insert(db, 'alerts', opts.id, checked.alerts.map(alertRecord), maxRows);
+  await insert(db, 'repos', opts.id, checked.repos.map(repoRecord), maxRows);
+  const facets = Object.entries(checked.facets).map(([table_id, data]) => ({ table_id, data: JSON.stringify(data) }));
   await insert(db, 'facets', opts.id, facets, maxRows);
   await db.query('UPDATE sync_state SET snapshot_id = ?, synced_at = ?, summary = ?, notice = ? WHERE id = 1', [
     opts.id,
     opts.syncedAt,
-    JSON.stringify(snapshot.summary),
+    JSON.stringify(checked.summary),
     opts.notice ?? null,
   ]);
   for (const table of ['alerts', 'repos', 'facets']) {

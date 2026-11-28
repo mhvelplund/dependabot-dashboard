@@ -1,11 +1,13 @@
 /** A session is `base64url(JSON).base64url(HMAC-SHA256)`. It only names the account; the role is read per request. */
+import { z } from 'zod';
 import { base64urlDecode, base64urlEncode } from '../../shared/base64.ts';
 
-export interface SessionPayload {
-  githubId: number;
+export const sessionSchema = z.object({
+  githubId: z.int(),
   /** Expiry, epoch seconds. */
-  exp: number;
-}
+  exp: z.number(),
+});
+export type SessionPayload = z.infer<typeof sessionSchema>;
 
 export const SESSION_COOKIE = '__Host-session';
 export const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
@@ -45,9 +47,8 @@ export async function verifySession(token: string, secret: string, nowSec: numbe
   const valid = await crypto.subtle.verify('HMAC', await hmacKey(secret), signature, new TextEncoder().encode(body));
   if (!valid) return null;
   try {
-    const { githubId, exp } = JSON.parse(new TextDecoder().decode(base64urlDecode(body)!)) as Record<string, unknown>;
-    if (!Number.isSafeInteger(githubId) || typeof exp !== 'number' || !(exp > nowSec)) return null;
-    return { githubId: githubId as number, exp };
+    const payload = sessionSchema.safeParse(JSON.parse(new TextDecoder().decode(base64urlDecode(body)!)));
+    return payload.success && payload.data.exp > nowSec ? payload.data : null;
   } catch {
     return null;
   }

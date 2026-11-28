@@ -4,11 +4,13 @@
  * a public repository are public.
  */
 import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
 import { appAad, decryptSecret } from '../shared/crypto.ts';
 import type { RepoMeta, RepoResult } from '../shared/model.ts';
 import { publishSnapshot } from '../shared/publish.ts';
 import { buildSnapshot } from '../shared/snapshot.ts';
 import type { SqlClient } from '../shared/sql.ts';
+import { DataError, parseOwn } from '../shared/validation.ts';
 import { collectRepo, listRepos } from './collect.ts';
 import { loadConfig } from './config.ts';
 import { createD1Client } from './d1.ts';
@@ -20,11 +22,8 @@ export { SafeError };
 /** Repositories read in parallel. More risks GitHub's secondary rate limits. */
 const CONCURRENCY = 5;
 
-interface StoredApp {
-  app_id: number;
-  key_iv: string;
-  key_ciphertext: string;
-}
+const storedAppSchema = z.object({ app_id: z.int(), key_iv: z.string(), key_ciphertext: z.string() });
+type StoredApp = z.infer<typeof storedAppSchema>;
 
 export interface Deps {
   db: SqlClient;
@@ -37,7 +36,7 @@ const FAILURE_KINDS = ['repository list', 'Dependabot', 'code scanning', 'secret
 
 /** Text safe for a public log, for errors that escape the whole run. */
 export function describeForLog(error: unknown): string {
-  if (error instanceof SafeError) return error.message;
+  if (error instanceof SafeError || error instanceof DataError) return error.message;
   return error instanceof Error ? `unexpected ${error.name}` : 'unexpected error';
 }
 
@@ -89,9 +88,8 @@ const countAlerts = (results: RepoResult[]): number =>
   results.reduce((sum, r) => sum + Object.values(r.alerts).reduce((n, list) => n + (list?.length ?? 0), 0), 0);
 
 export async function run({ db, key, net, log }: Deps): Promise<void> {
-  const apps = (await db.query(
-    'SELECT app_id, key_iv, key_ciphertext FROM github_apps ORDER BY app_id',
-  )) as unknown as StoredApp[];
+  const stored = await db.query('SELECT app_id, key_iv, key_ciphertext FROM github_apps ORDER BY app_id');
+  const apps = parseOwn(z.array(storedAppSchema), stored, 'The App list');
   const publish = (results: RepoResult[], notice?: 'no-apps') =>
     publishSnapshot(db, buildSnapshot(results), {
       id: crypto.randomUUID(),

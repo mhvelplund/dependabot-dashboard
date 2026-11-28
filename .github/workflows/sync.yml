@@ -26,10 +26,13 @@ jobs:
         with:
           persist-credentials: false
 
-      # Node only: the sync has no npm dependencies.
+      # Node only; none of the other tools.
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           install_args: node
+
+      # Runtime packages only. No secret is in this step's environment.
+      - run: npm ci --omit=dev
 
       # The log of a public repository is public: the job prints counts only.
       - name: Sync

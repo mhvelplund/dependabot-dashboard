@@ -35,7 +35,7 @@ clear.
 3. If any App failed, publish nothing and exit 1. Otherwise publish one snapshot (see [data-model.md](data-model.md)).
 
 Environment: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` (D1 edit), `D1_DATABASE_ID`, `CREDENTIALS_KEY`. It uses
-D1's HTTP API (`d1.ts`) and has no npm dependencies.
+D1's HTTP API (`d1.ts`) and needs only the runtime dependencies (`npm ci --omit=dev`).
 
 **Logging rule:** workflow logs of a public repository are public. Log counts, App positions, step names and HTTP
 statuses only. Only a `SafeError` message is printed as is; other errors print their class name. Never log GitHub's

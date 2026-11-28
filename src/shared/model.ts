@@ -1,84 +1,110 @@
-/** The shapes shared by the sync job (which produces them) and the Worker (which displays them). */
+/**
+ * The shapes shared by the sync job (which produces them) and the Worker (which displays them). Each is a zod schema,
+ * and its type is derived from it.
+ */
+import { z } from 'zod';
 
 export const KINDS = ['advisory', 'dependabot', 'code_scanning', 'secret_scanning'] as const;
-export type Kind = (typeof KINDS)[number];
-export type TableId = Kind | 'repos';
+export const kindSchema = z.enum(KINDS);
+export type Kind = z.infer<typeof kindSchema>;
+
+export const tableIdSchema = z.enum([...KINDS, 'repos']);
+export type TableId = z.infer<typeof tableIdSchema>;
 
 export const SEVERITIES = ['critical', 'high', 'medium', 'low', 'error', 'warning', 'note', 'unknown'] as const;
-export type Severity = (typeof SEVERITIES)[number];
+export const severitySchema = z.enum(SEVERITIES);
+export type Severity = z.infer<typeof severitySchema>;
 
 /** Higher is more severe: critical is 7, unknown is 0. */
 export function severityRank(severity: Severity): number {
   return SEVERITIES.length - 1 - SEVERITIES.indexOf(severity);
 }
 
-export interface AlertRow {
-  kind: Kind;
+export const advisoryStateSchema = z.enum(['triage', 'draft']);
+export const validitySchema = z.enum(['active', 'inactive', 'unknown']);
+export const yesNoSchema = z.enum(['yes', 'no']);
+export const visibilitySchema = z.enum(['private', 'public', 'internal']);
+
+const count = z.int().nonnegative();
+
+export const alertRowSchema = z.object({
+  kind: kindSchema,
   /** `owner/name` */
-  repo: string;
+  repo: z.string().min(1),
   /** Alert number, or GHSA id for advisories. Unique per kind and repo. */
-  ref: string;
-  title: string;
-  url: string;
+  ref: z.string().min(1),
+  title: z.string(),
+  url: z.string(),
   /** ISO 8601 */
-  openedAt: string;
-  severity: Severity | null;
-  cvss: number | null;
+  openedAt: z.string(),
+  severity: severitySchema.nullable(),
+  cvss: z.number().nullable(),
   /** Package name and, when known, installed version. */
-  package: string | null;
+  package: z.string().nullable(),
   /** First patched version; null means there is no fix yet. */
-  fixVersion: string | null;
-  state: 'triage' | 'draft' | null;
-  ruleId: string | null;
-  tool: string | null;
-  location: string | null;
-  validity: 'active' | 'inactive' | 'unknown' | null;
-  bypassed: 'yes' | 'no' | null;
-}
+  fixVersion: z.string().nullable(),
+  state: advisoryStateSchema.nullable(),
+  ruleId: z.string().nullable(),
+  tool: z.string().nullable(),
+  location: z.string().nullable(),
+  validity: validitySchema.nullable(),
+  bypassed: yesNoSchema.nullable(),
+});
+export type AlertRow = z.infer<typeof alertRowSchema>;
 
-export interface RepoMeta {
-  fullName: string;
-  owner: string;
-  visibility: 'private' | 'public' | 'internal';
-  url: string;
-}
+export const repoMetaSchema = z.object({
+  fullName: z.string().min(1),
+  owner: z.string().min(1),
+  visibility: visibilitySchema,
+  url: z.string(),
+});
+export type RepoMeta = z.infer<typeof repoMetaSchema>;
 
-export interface RepoResult extends RepoMeta {
+export const repoResultSchema = repoMetaSchema.extend({
   /** null means the feature is not enabled for the repository, which is different from zero alerts. */
-  alerts: Record<Kind, AlertRow[] | null>;
-}
+  alerts: z.record(kindSchema, z.array(alertRowSchema).nullable()),
+});
+export type RepoResult = z.infer<typeof repoResultSchema>;
 
-export interface RepoRow extends RepoMeta {
-  counts: Record<Kind, number | null>;
-  totalOpen: number;
-}
+export const repoRowSchema = repoMetaSchema.extend({
+  counts: z.record(kindSchema, count.nullable()),
+  totalOpen: count,
+});
+export type RepoRow = z.infer<typeof repoRowSchema>;
 
 /** What a column filter offers: distinct values for text and enum columns, a range for numbers and dates. */
-export interface Facet {
-  values?: string[];
-  min?: string;
-  max?: string;
-}
+export const facetSchema = z.object({
+  values: z.array(z.string()).optional(),
+  min: z.string().optional(),
+  max: z.string().optional(),
+});
+export type Facet = z.infer<typeof facetSchema>;
 
-export interface KindTotals {
+/** One table's facets, by column key. */
+export const tableFacetsSchema = z.record(z.string(), facetSchema);
+
+export const kindTotalsSchema = z.object({
   /** False when the feature is enabled on no repository at all. */
-  available: boolean;
-  open: number;
-  critical: number;
-  high: number;
+  available: z.boolean(),
+  open: count,
+  critical: count,
+  high: count,
   /** Secrets that GitHub reports as still valid. */
-  active: number;
-}
+  active: count,
+});
+export type KindTotals = z.infer<typeof kindTotalsSchema>;
 
-export interface Summary {
-  repoCount: number;
-  owners: string[];
-  totals: Record<Kind, KindTotals>;
-}
+export const summarySchema = z.object({
+  repoCount: count,
+  owners: z.array(z.string()),
+  totals: z.record(kindSchema, kindTotalsSchema),
+});
+export type Summary = z.infer<typeof summarySchema>;
 
-export interface Snapshot {
-  repos: RepoRow[];
-  alerts: AlertRow[];
-  summary: Summary;
-  facets: Record<TableId, Record<string, Facet>>;
-}
+export const snapshotSchema = z.object({
+  repos: z.array(repoRowSchema),
+  alerts: z.array(alertRowSchema),
+  summary: summarySchema,
+  facets: z.record(tableIdSchema, tableFacetsSchema),
+});
+export type Snapshot = z.infer<typeof snapshotSchema>;

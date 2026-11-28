@@ -41,7 +41,7 @@ Browser ──> Worker: pages, sign-in, admin, "Sync now" ──reads──> D1
 
 ## Invariants
 
-- No runtime npm dependencies.
+- zod is the only runtime npm dependency. It describes the app's own data (see [data-model.md](data-model.md)).
 - Nothing personal is committed: account names, domain and database ids come from deployment variables.
 - Alert data is only served by authenticated routes. Static files hold no data.
 - Private keys and secret-scanning values never appear in a response or a log.

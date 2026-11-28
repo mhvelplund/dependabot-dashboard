@@ -1,9 +1,15 @@
 /** Turns a TableQuery into SQL. Identifiers come only from the column registry; request values are always bound. */
 import type { D1Database } from '@cloudflare/workers-types';
+import { z } from 'zod';
 import type { TableSpec } from '../../shared/columns.ts';
+import { alertRecordSchema, repoRecordSchema } from '../../shared/records.ts';
+import { parseOwn } from '../../shared/validation.ts';
 import type { TableQuery } from './params.ts';
 
 export const PAGE_SIZE = 100;
+
+const alertRows = z.array(alertRecordSchema);
+const repoRows = z.array(repoRecordSchema);
 
 function conditions(spec: TableSpec, snapshotId: string, query: TableQuery): { where: string; params: unknown[] } {
   const parts = ['snapshot_id = ?'];
@@ -72,6 +78,7 @@ export async function queryRows(
   const { results } = await db
     .prepare(`SELECT * FROM ${table} WHERE ${where} ORDER BY ${orderBy(spec, query)} LIMIT ? OFFSET ?`)
     .bind(...params, PAGE_SIZE, (page - 1) * PAGE_SIZE)
-    .all<Record<string, unknown>>();
-  return { rows: results, total, page, pages };
+    .all();
+  const rows = parseOwn(spec.id === 'repos' ? repoRows : alertRows, results, 'A stored row');
+  return { rows, total, page, pages };
 }

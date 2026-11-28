@@ -1,18 +1,21 @@
 /** The GitHub Apps. Private keys go in encrypted and are never read back by the Worker. */
 import type { D1Database } from '@cloudflare/workers-types';
+import { z } from 'zod';
 import { appAad, encryptSecret, type SecretBox } from '../../shared/crypto.ts';
 import { normalizePrivateKey } from '../../shared/pem.ts';
+import { parseOwn } from '../../shared/validation.ts';
 
-export interface AppSummary {
-  appId: number;
+export const appSummarySchema = z.object({
+  appId: z.int(),
   /** Filled in by the sync job. */
-  accountLogin: string | null;
-  savedAt: string;
-  savedBy: string;
-  syncStatus: 'ok' | 'error' | null;
-  syncMessage: string | null;
-  syncedAt: string | null;
-}
+  accountLogin: z.string().nullable(),
+  savedAt: z.string(),
+  savedBy: z.string(),
+  syncStatus: z.enum(['ok', 'error']).nullable(),
+  syncMessage: z.string().nullable(),
+  syncedAt: z.string().nullable(),
+});
+export type AppSummary = z.infer<typeof appSummarySchema>;
 
 export async function listApps(db: D1Database): Promise<AppSummary[]> {
   const { results } = await db
@@ -20,8 +23,8 @@ export async function listApps(db: D1Database): Promise<AppSummary[]> {
       'SELECT app_id AS appId, account_login AS accountLogin, saved_at AS savedAt, saved_by AS savedBy, ' +
         'sync_status AS syncStatus, sync_message AS syncMessage, synced_at AS syncedAt FROM github_apps ORDER BY app_id',
     )
-    .all<AppSummary>();
-  return results;
+    .all();
+  return parseOwn(z.array(appSummarySchema), results, 'The App list');
 }
 
 export type SaveResult =
