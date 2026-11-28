@@ -1,0 +1,5 @@
+# Command-line tools for local development and CI. Run `mise install` once per clone.
+[tools]
+node = "24"
+gh = "2"
+"npm:wrangler" = "4"
