@@ -1,0 +1,22 @@
+# Design mockups (local only)
+.design/
+
+# Superpowers plugin output
+.superpowers/
+.worktrees/
+worktrees/
+docs/superpowers/
+
+# Dependencies and build state
+node_modules/
+.wrangler/
+coverage/
+*.tsbuildinfo
+
+# Local secrets and rendered deployment config
+.dev.vars
+.env
+.env.*
+/wrangler.jsonc
+
+*:Zone.Identifier
