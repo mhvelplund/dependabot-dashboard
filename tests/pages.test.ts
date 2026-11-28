@@ -63,6 +63,42 @@ test('not enabled renders as a dash, never zero', async () => {
   assert.ok((await page(app, '/secret-scanning')).includes('Not enabled on any repository.'));
 });
 
+/** The count cells of one overview row, after the repository and visibility cells. */
+function countCells(overview: string, repo: string): string[] {
+  const row = overview.split('<tbody>')[1]!.split('</tr>').find((r) => r.includes(`>${repo}</a>`))!;
+  return [...row.matchAll(/<td[\s\S]*?<\/td>/g)].map((m) => m[0]).slice(2);
+}
+
+test('overview counts link to the alerts of that repository', async () => {
+  const app = await testApp();
+  const cells = countCells(await page(app, '/'), 'sample-org/payments-api');
+  const expected = [
+    ['/advisories', 'Security advisories', 1],
+    ['/dependabot', 'Dependabot alerts', 8],
+    ['/code-scanning', 'Code scanning alerts', 3],
+    ['/secret-scanning', 'Secret scanning alerts', 1],
+  ] as const;
+  for (const [i, [path, label, count]] of expected.entries()) {
+    const href = `${path}?repo=sample-org%2Fpayments-api`;
+    assert.equal(
+      cells[i],
+      `<td class="num"><a href="${href}" aria-label="${label} in sample-org/payments-api: ${count}">${count}</a></td>`,
+    );
+    const target = await page(app, href);
+    assert.equal(rowCount(target), count, path);
+    assert.ok(target.includes(`Showing 1–${count} of ${count}`), path);
+  }
+});
+
+test('a count of zero or a feature that is not enabled is not a link', async () => {
+  const results = mockupResults();
+  for (const repo of results) repo.alerts.secret_scanning = null;
+  const cells = countCells(await page(await testApp({ results }), '/'), 'sample-user/web-frontend');
+  assert.equal(cells[0], '<td class="num">0</td>');
+  assert.doesNotMatch(cells[3]!, /<a /);
+  assert.match(cells[3]!, /title="Not enabled">—/);
+});
+
 test('every column has a sort link and a closed filter', async () => {
   const app = await testApp();
   for (const table of Object.values(TABLES)) {
