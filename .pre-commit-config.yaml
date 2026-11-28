@@ -1,0 +1,43 @@
+# Checks run on every commit. Run `pre-commit install` once per clone; the tools come from mise.toml.
+minimum_pre_commit_version: "4.0.0"
+
+# Copied from upstream, or generated.
+exclude: ^(public/fonts/|package-lock\.json$)
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-yaml
+      - id: check-json
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-added-large-files
+      - id: detect-private-key
+
+  # Local hooks use the project's own tool versions, so they agree with CI.
+  - repo: local
+    hooks:
+      - id: eslint
+        name: eslint
+        language: system
+        entry: mise exec -- npx --no-install eslint --fix --max-warnings=0 --no-warn-ignored
+        files: \.(ts|js)$
+      - id: typecheck
+        name: type check
+        language: system
+        entry: mise exec -- npm run --silent typecheck
+        files: (\.ts|^tsconfig\.json|^package\.json)$
+        # The compiler checks the whole project.
+        pass_filenames: false
+      - id: actionlint
+        name: actionlint
+        language: system
+        entry: mise exec -- actionlint
+        files: ^\.github/workflows/.*\.ya?ml$

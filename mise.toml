@@ -3,3 +3,5 @@
 node = "24"
 gh = "2"
 "npm:wrangler" = "4"
+pre-commit = "4"
+actionlint = "1"
