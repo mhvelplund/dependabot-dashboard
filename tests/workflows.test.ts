@@ -53,3 +53,9 @@ test('the sync job runs without installing npm packages', () => {
     rmSync(copy, { recursive: true, force: true });
   }
 });
+
+test('the first admin\'s username is masked in the public deploy log', () => {
+  // GitHub masks secrets, but prints variables in every step's environment.
+  assert.match(workflow('deploy.yml'), /BOOTSTRAP_ADMIN: \$\{\{ secrets\.BOOTSTRAP_ADMIN \}\}/);
+  for (const [name, text] of workflows()) assert.doesNotMatch(text, /vars\.BOOTSTRAP_ADMIN/, name);
+});

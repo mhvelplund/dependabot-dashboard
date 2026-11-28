@@ -8,8 +8,10 @@ Everything here is done once. Afterwards a push to `main` deploys, and the data 
 ## You need
 
 - A GitHub account, and this repository as your own copy (fork it, or push a clone to a new repository). The default
-  branch must be `main`.
-- A Cloudflare account (the free plan is enough). For your own domain, its zone must be on Cloudflare.
+  branch must be `main`. A fork starts with GitHub Actions switched off: open its **Actions** tab, enable workflows,
+  and enable the **Sync** workflow so its schedule runs.
+- A Cloudflare account (the free plan is enough). For your own domain, its zone must be on Cloudflare. Without one,
+  your account needs a `workers.dev` subdomain (Cloudflare dashboard → Workers & Pages).
 - [mise](https://mise.jdx.dev/). Then, in the clone:
 
 ```bash
@@ -31,17 +33,17 @@ Copy the `database_id` it prints. If Wrangler offers to add it to a config file,
 
 ## 2. Repository variables
 
-| Variable          | Value                                                                                         |
-|-------------------|-----------------------------------------------------------------------------------------------|
-| `D1_DATABASE_ID`  | The id from step 1. Deploy and Sync do nothing until it is set.                               |
-| `BOOTSTRAP_ADMIN` | Your GitHub username. It becomes the first admin.                                             |
-| `DOMAIN`          | Optional, for example `dashboard.example.com`. Without it the app is served on `workers.dev`. |
+| Variable         | Value                                                                                         |
+|------------------|-----------------------------------------------------------------------------------------------|
+| `D1_DATABASE_ID` | The id from step 1. Deploy and Sync do nothing until it is set.                               |
+| `DOMAIN`         | Optional, for example `dashboard.example.com`. Without it the app is served on `workers.dev`. |
 
 ```bash
 gh variable set D1_DATABASE_ID
-gh variable set BOOTSTRAP_ADMIN
-gh variable set DOMAIN
+gh variable set DOMAIN            # only if you use your own domain
 ```
+
+From now on the daily sync is switched on. A run before step 7 is finished fails without changing anything.
 
 ## 3. Repository secrets
 
@@ -51,7 +53,11 @@ Create a Cloudflare API token (dashboard → My Profile → API Tokens → Creat
 - Account · D1 · Edit
 - Zone · Workers Routes · Edit, for your domain's zone (only if you set `DOMAIN`)
 
+If a deploy still reports a missing permission, start instead from the **Edit Cloudflare Workers** template and add
+D1 Edit.
+
 ```bash
+gh secret set BOOTSTRAP_ADMIN          # your GitHub username; it becomes the first admin
 gh secret set CLOUDFLARE_API_TOKEN
 gh secret set CLOUDFLARE_ACCOUNT_ID    # shown in the Cloudflare dashboard sidebar
 gh secret set NTFY_TOPIC               # optional: ntfy.sh topic for sync failure alerts
@@ -137,6 +143,7 @@ the same page.
 | Admin shows `The saved key cannot be decrypted`                   | The two `CREDENTIALS_KEY` values differ. Repeat that part of step 7 and paste the keys again.                                                              |
 | "Sync status unavailable" or "Could not start the sync"           | `DISPATCH_TOKEN` expired or lacks Actions write, or the Sync workflow is disabled.                                                                         |
 | The daily sync stopped                                            | GitHub disables schedules in public repositories after 60 days without activity: Actions → Sync → Enable workflow.                                         |
+| Dependabot shows "—" although GitHub lists alerts                 | Check the App's Dependabot alerts permission and that the installation has accepted it, then sync again.                                                   |
 | A feature shows "—"                                               | Not enabled for that repository. Code and secret scanning on private repositories need paid GitHub products; advisories exist only on public repositories. |
 
 ## Rotating secrets

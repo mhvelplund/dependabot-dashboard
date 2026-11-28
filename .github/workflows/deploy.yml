@@ -22,7 +22,6 @@ jobs:
     env:
       DOMAIN: ${{ vars.DOMAIN }}
       D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
-      BOOTSTRAP_ADMIN: ${{ vars.BOOTSTRAP_ADMIN }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -39,6 +38,9 @@ jobs:
       - run: npm test
 
       - name: Render the Wrangler config
+        env:
+          # A secret only so that the name is masked: this log is public.
+          BOOTSTRAP_ADMIN: ${{ secrets.BOOTSTRAP_ADMIN }}
         run: npm run config
 
       - name: Apply database migrations

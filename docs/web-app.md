@@ -21,6 +21,13 @@ needs a cell in `pages/alerts.ts` or `pages/overview.ts` only if it needs specia
 - "Not enabled" is "—", never `0`.
 - Link to GitHub only through `safeGitHubUrl`.
 
+## Size limit to watch
+
+Every distinct value of a text column is rendered as a checkbox, so a table page grows with the data. A review
+measured the rendering in Node (database time excluded): about 2 ms of CPU for 940 alerts, 6 ms for 3,000 and 12.5 ms
+for 6,000, against the free plan's 10 ms. Measure on the deployed Worker, and cap the checklists or load them on demand
+before alerts reach about 4,000.
+
 ## Browser script
 
 `public/app.js` is the only script, with no build step. Everything it does is optional: without it the filters are plain
