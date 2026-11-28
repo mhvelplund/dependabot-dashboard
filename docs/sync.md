@@ -1,7 +1,21 @@
 # Sync
 
 Read this when: you change alert fetching, snapshot publishing or starting a sync from the dashboard.
-Covers: `src/sync/github.ts`, `src/sync/collect.ts`, `src/sync/normalize.ts`
+Covers: `src/sync`
+
+## The run (`src/sync/main.ts`, `npm run sync`)
+
+1. Read the Apps from D1. None: publish an empty snapshot with the `no-apps` notice and succeed.
+2. For each App, in turn: decrypt its key, read the owner account's repositories (five at a time), and write
+   `account_login`, `sync_status` and `sync_message` for the Admin page.
+3. If any App failed, publish nothing and exit 1. Otherwise publish one snapshot (see [data-model.md](data-model.md)).
+
+Environment: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` (D1 edit), `D1_DATABASE_ID`, `CREDENTIALS_KEY`.
+It uses D1's HTTP API (`d1.ts`) and has no npm dependencies.
+
+**Logging rule:** workflow logs of a public repository are public. Log counts, App positions, step names and HTTP
+statuses only. Only a `SafeError` message is printed as is; other errors print their class name. Never log GitHub's
+error text, repository or account names, alert text, tokens or keys.
 
 ## GitHub access (`src/sync/github.ts`)
 

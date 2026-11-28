@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "config": "node scripts/render-config.ts",
     "db:local": "npm run config && wrangler d1 migrations apply security-dashboard --local",
-    "dev": "npm run config && wrangler dev src/dev.ts"
+    "dev": "npm run config && wrangler dev src/dev.ts",
+    "sync": "node src/sync/main.ts"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261128.1",
