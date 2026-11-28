@@ -1,15 +1,16 @@
 # Data model
 
-Read this when: you change the schema, the alert model or what a sync stores.
-Covers: `src/shared/model.ts`, `src/shared/columns.ts`, `src/shared/snapshot.ts`, `src/shared/sql.ts`, `src/shared/publish.ts`, `migrations`, `fixtures`
+Read this when: you change the schema, the alert model or what a sync stores. Covers: `src/shared/model.ts`,
+`src/shared/columns.ts`, `src/shared/snapshot.ts`, `src/shared/sql.ts`, `src/shared/publish.ts`, `migrations`,
+`fixtures`
 
 ## Model
 
-- A **sync** collects a `RepoResult` per repository: metadata plus, for each of the four alert kinds
-  (`advisory`, `dependabot`, `code_scanning`, `secret_scanning`), a list of `AlertRow`.
+- A **sync** collects a `RepoResult` per repository: metadata plus, for each of the four alert kinds (`advisory`,
+  `dependabot`, `code_scanning`, `secret_scanning`), a list of `AlertRow`.
 - `null` instead of a list means **not enabled**. It is shown as "—", never as `0`. Keep that distinction.
-- `buildSnapshot` turns the results into what is stored: repository rows with counts, alert rows, a `Summary`
-  (totals for the overview cards and sidebar) and filter **facets** (distinct values or ranges per column).
+- `buildSnapshot` turns the results into what is stored: repository rows with counts, alert rows, a `Summary` (totals
+  for the overview cards and sidebar) and filter **facets** (distinct values or ranges per column).
 - Repositories listed twice are merged.
 
 ## Column registry
@@ -22,16 +23,16 @@ Covers: `src/shared/model.ts`, `src/shared/columns.ts`, `src/shared/snapshot.ts`
 
 ## Storage (D1)
 
-| Table | Contents |
-|---|---|
-| `users` | Sign-in allowlist and roles |
-| `github_apps` | One row per GitHub App: encrypted key, and the sync's account name and status |
-| `sync_state` | One row: the current `snapshot_id`, `synced_at`, summary JSON, notice |
-| `repos`, `alerts`, `facets` | Snapshot data, keyed by `snapshot_id` |
+| Table                       | Contents                                                                      |
+|-----------------------------|-------------------------------------------------------------------------------|
+| `users`                     | Sign-in allowlist and roles                                                   |
+| `github_apps`               | One row per GitHub App: encrypted key, and the sync's account name and status |
+| `sync_state`                | One row: the current `snapshot_id`, `synced_at`, summary JSON, notice         |
+| `repos`, `alerts`, `facets` | Snapshot data, keyed by `snapshot_id`                                         |
 
 `publishSnapshot` inserts under a new `snapshot_id`, switches `sync_state` with one `UPDATE`, then deletes other
-snapshots. Readers always filter on the current id. Rows are sent as JSON and unpacked with `json_each`, in chunks of
-at most 500 rows or 500,000 characters.
+snapshots. Readers always filter on the current id. Rows are sent as JSON and unpacked with `json_each`, in chunks of at
+most 500 rows or 500,000 characters.
 
 Free-tier budget: 100,000 rows written per day. A sync writes about two rows per alert and repository (insert and
 delete).
@@ -40,5 +41,5 @@ Schema changes are new files in `migrations/`; never edit one that has been depl
 
 ## Sample data
 
-`fixtures/mockup.ts` reproduces the numbers in the design mockups; `fixtures/large.ts` makes 1,000 alerts. All names
-are placeholders.
+`fixtures/mockup.ts` reproduces the numbers in the design mockups; `fixtures/large.ts` makes 1,000 alerts. All names are
+placeholders.

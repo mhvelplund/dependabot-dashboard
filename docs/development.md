@@ -1,7 +1,7 @@
 # Development
 
-Read this when: you run, test or debug the project locally.
-Covers: `mise.toml`, `package.json`, `tsconfig.json`, `eslint.config.js`, `tests`, `src/dev.ts`, `src/dev-actions.ts`, `scripts/render-config.ts`, `.dev.vars.example`
+Read this when: you run, test or debug the project locally. Covers: `mise.toml`, `package.json`, `tsconfig.json`,
+`eslint.config.js`, `tests`, `src/dev.ts`, `src/dev-actions.ts`, `scripts/render-config.ts`, `.dev.vars.example`
 
 ## Tools
 
@@ -24,11 +24,11 @@ npm run dev                      # http://localhost:8787
 
 `npm run dev` renders `wrangler.jsonc` and starts `src/dev.ts`, which adds two localhost-only routes:
 
-| URL | Effect |
-|---|---|
-| `/dev/login?user=<name>&role=admin\|member` | Sign in without GitHub |
-| `/dev/seed?set=mockup\|large` | Load sample data (mockup numbers, or 1,000 alerts) |
-| `/dev/sync?outcome=success\|failure` | How the next pretend sync ends |
+| URL                                         | Effect                                             |
+|---------------------------------------------|----------------------------------------------------|
+| `/dev/login?user=<name>&role=admin\|member` | Sign in without GitHub                             |
+| `/dev/seed?set=mockup\|large`               | Load sample data (mockup numbers, or 1,000 alerts) |
+| `/dev/sync?outcome=success\|failure`        | How the next pretend sync ends                     |
 
 Without a `DISPATCH_TOKEN`, "Sync now" runs against a pretend GitHub Actions API (`src/dev-actions.ts`).
 
@@ -52,5 +52,5 @@ parameter properties).
 
 Pull requests run lint, type check and tests (`.github/workflows/ci.yml`).
 
-Tests run the real request handler against an in-memory SQLite database with the real migrations
-(`tests/helpers/db.ts`, `tests/helpers/app.ts`).
+Tests run the real request handler against an in-memory SQLite database with the real migrations (`tests/helpers/db.ts`,
+`tests/helpers/app.ts`).

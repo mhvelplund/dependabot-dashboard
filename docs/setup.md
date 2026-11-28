@@ -1,7 +1,7 @@
 # Setup
 
-Read this when: you deploy your own copy or change what a deployment needs.
-Covers: `.github/workflows`, `scripts/render-config.ts`
+Read this when: you deploy your own copy or change what a deployment needs. Covers: `.github/workflows`,
+`scripts/render-config.ts`
 
 Everything here is done once. Afterwards a push to `main` deploys, and the data syncs daily.
 
@@ -31,11 +31,11 @@ Copy the `database_id` it prints. If Wrangler offers to add it to a config file,
 
 ## 2. Repository variables
 
-| Variable | Value |
-|---|---|
-| `D1_DATABASE_ID` | The id from step 1. Deploy and Sync do nothing until it is set. |
-| `BOOTSTRAP_ADMIN` | Your GitHub username. It becomes the first admin. |
-| `DOMAIN` | Optional, for example `dashboard.example.com`. Without it the app is served on `workers.dev`. |
+| Variable          | Value                                                                                         |
+|-------------------|-----------------------------------------------------------------------------------------------|
+| `D1_DATABASE_ID`  | The id from step 1. Deploy and Sync do nothing until it is set.                               |
+| `BOOTSTRAP_ADMIN` | Your GitHub username. It becomes the first admin.                                             |
+| `DOMAIN`          | Optional, for example `dashboard.example.com`. Without it the app is served on `workers.dev`. |
 
 ```bash
 gh variable set D1_DATABASE_ID
@@ -64,8 +64,8 @@ gh workflow run deploy.yml
 gh run watch
 ```
 
-Note the address: your `DOMAIN`, or the `workers.dev` URL in the log of the deploy step. Called `<address>` below. A
-new custom domain can take a few minutes to get its certificate. Signing in does not work yet.
+Note the address: your `DOMAIN`, or the `workers.dev` URL in the log of the deploy step. Called `<address>` below. A new
+custom domain can take a few minutes to get its certificate. Signing in does not work yet.
 
 ## 5. OAuth App (sign-in)
 
@@ -115,9 +115,8 @@ nobody else can install it.
 2. Fill in:
    - A name (unique on GitHub) and Homepage URL `https://<address>`
    - **Webhook: untick "Active"**
-   - **Repository permissions, all Read-only:** Code scanning alerts, Dependabot alerts, Metadata (set
-     automatically), Repository security advisories, Secret scanning alerts. Nothing else, and no organization or
-     account permissions.
+   - **Repository permissions, all Read-only:** Code scanning alerts, Dependabot alerts, Metadata (set automatically),
+     Repository security advisories, Secret scanning alerts. Nothing else, and no organization or account permissions.
    - Where can this GitHub App be installed: **Only on this account**
 3. Create it. Note the **App ID**, then **Generate a private key**, which downloads a `.pem` file.
 4. **Install App** → install it on that same account → **All repositories**.
@@ -131,14 +130,14 @@ the same page.
 
 ## Troubleshooting
 
-| Symptom | Cause and fix |
-|---|---|
-| Admin shows `… Resource not accessible by integration (HTTP 403)` | A permission is missing. Add it in the App's settings, then **accept the new permissions** on the installation. |
-| Admin shows `The App is not installed on its owner account` | Do step 8.4. |
-| Admin shows `The saved key cannot be decrypted` | The two `CREDENTIALS_KEY` values differ. Repeat that part of step 7 and paste the keys again. |
-| "Sync status unavailable" or "Could not start the sync" | `DISPATCH_TOKEN` expired or lacks Actions write, or the Sync workflow is disabled. |
-| The daily sync stopped | GitHub disables schedules in public repositories after 60 days without activity: Actions → Sync → Enable workflow. |
-| A feature shows "—" | Not enabled for that repository. Code and secret scanning on private repositories need paid GitHub products; advisories exist only on public repositories. |
+| Symptom                                                           | Cause and fix                                                                                                                                              |
+|-------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Admin shows `… Resource not accessible by integration (HTTP 403)` | A permission is missing. Add it in the App's settings, then **accept the new permissions** on the installation.                                            |
+| Admin shows `The App is not installed on its owner account`       | Do step 8.4.                                                                                                                                               |
+| Admin shows `The saved key cannot be decrypted`                   | The two `CREDENTIALS_KEY` values differ. Repeat that part of step 7 and paste the keys again.                                                              |
+| "Sync status unavailable" or "Could not start the sync"           | `DISPATCH_TOKEN` expired or lacks Actions write, or the Sync workflow is disabled.                                                                         |
+| The daily sync stopped                                            | GitHub disables schedules in public repositories after 60 days without activity: Actions → Sync → Enable workflow.                                         |
+| A feature shows "—"                                               | Not enabled for that repository. Code and secret scanning on private repositories need paid GitHub products; advisories exist only on public repositories. |
 
 ## Rotating secrets
 
@@ -150,6 +149,6 @@ the same page.
 
 ## Free-tier limits worth knowing
 
-Workers: 100,000 requests a day, 10 ms CPU per request. D1: 5 million rows read and 100,000 written a day (a sync
-writes about two rows per alert and repository). GitHub Actions is free for public repositories; a private copy uses
-its monthly minutes.
+Workers: 100,000 requests a day, 10 ms CPU per request. D1: 5 million rows read and 100,000 written a day (a sync writes
+about two rows per alert and repository). GitHub Actions is free for public repositories; a private copy uses its
+monthly minutes.

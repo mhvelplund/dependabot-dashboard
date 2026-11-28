@@ -1,11 +1,11 @@
 # Security Dashboard
 
 A private dashboard of open GitHub security alerts across your user account and organizations: security advisories,
-Dependabot, code scanning and secret scanning. It runs on Cloudflare's free tier, and a GitHub Actions workflow
-fetches the data.
+Dependabot, code scanning and secret scanning. It runs on Cloudflare's free tier, and a GitHub Actions workflow fetches
+the data.
 
-- An overview with totals and a per-repository table, and one sortable, filterable table per alert type. Every view
-  has its own bookmarkable URL, and every alert links to GitHub.
+- An overview with totals and a per-repository table, and one sortable, filterable table per alert type. Every view has
+  its own bookmarkable URL, and every alert links to GitHub.
 - GitHub sign-in with an allowlist and two roles: members view, admins manage users and credentials.
 - Reads alerts through your own private GitHub Apps (read-only permissions), one per account. Their keys are stored
   encrypted.

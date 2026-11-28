@@ -1,23 +1,23 @@
 # Sign-in and administration
 
-Read this when: you change sign-in, sessions, roles, the Admin page or credential storage.
-Covers: `src/worker/auth`, `src/worker/db/users.ts`, `src/worker/db/apps.ts`, `src/worker/router.ts`, `src/worker/pages/admin.ts`, `src/worker/pages/admin-actions.ts`, `src/shared/crypto.ts`, `src/shared/pem.ts`
+Read this when: you change sign-in, sessions, roles, the Admin page or credential storage. Covers: `src/worker/auth`,
+`src/worker/db/users.ts`, `src/worker/db/apps.ts`, `src/worker/router.ts`, `src/worker/pages/admin.ts`,
+`src/worker/pages/admin-actions.ts`, `src/shared/crypto.ts`, `src/shared/pem.ts`
 
 ## Access rules
 
-- Every route in `router.ts` is declared `public`, `user` or `admin`; the router applies the guard, handlers never do
-  it themselves. `PRIVATE_ROUTES` is exported so a test can prove that none is open.
+- Every route in `router.ts` is declared `public`, `user` or `admin`; the router applies the guard, handlers never do it
+  themselves. `PRIVATE_ROUTES` is exported so a test can prove that none is open.
 - Requests other than GET/HEAD must carry an `Origin` equal to the request's own, checked before any database access.
-- Anonymous visitors are redirected to `/login?next=<path>`. `next` is accepted only as a local path
-  (`safeNextPath`).
+- Anonymous visitors are redirected to `/login?next=<path>`. `next` is accepted only as a local path (`safeNextPath`).
 - Members get the "You don't have access to Admin" page (403) on admin routes.
 
 ## GitHub sign-in
 
 `auth/oauth.ts`: authorization code flow with `state` and PKCE against a GitHub **OAuth App that requests no scopes**.
-The token is used once to read the account's id and login, then dropped. The pending state lives in the
-`__Host-oauth` cookie (10 minutes). A destination too long for a cookie falls back to its page without filters.
-Sign-in is off unless `SESSION_SECRET`, `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are set.
+The token is used once to read the account's id and login, then dropped. The pending state lives in the `__Host-oauth`
+cookie (10 minutes). A destination too long for a cookie falls back to its page without filters. Sign-in is off unless
+`SESSION_SECRET`, `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are set.
 
 ## Sessions
 
@@ -44,8 +44,8 @@ echoed.
 One private GitHub App per account. The form takes exactly an App ID and a private key; saving a known App ID replaces
 its key, and a blank key keeps the saved one.
 
-- The key is checked (`normalizePrivateKey`: unencrypted RSA PEM; CRLF and stray whitespace are cleaned), encrypted
-  with AES-256-GCM under `CREDENTIALS_KEY`, bound to the app id, and stored in `github_apps`.
+- The key is checked (`normalizePrivateKey`: unencrypted RSA PEM; CRLF and stray whitespace are cleaned), encrypted with
+  AES-256-GCM under `CREDENTIALS_KEY`, bound to the app id, and stored in `github_apps`.
 - The Worker never decrypts it, never selects the key columns for display, and never logs request bodies. Only the sync
   job decrypts.
 - `account_login` and the sync result are written by the sync job. Removing an App removes its alerts at the next sync.

@@ -1,11 +1,11 @@
 # Architecture
 
-Read this when: you are new to the project, or a change crosses the web app and the sync job.
-Covers: `src/worker`, `src/sync`, `src/shared`
+Read this when: you are new to the project, or a change crosses the web app and the sync job. Covers: `src/worker`,
+`src/sync`, `src/shared`
 
 A private dashboard of open GitHub security alerts across several accounts.
 
-```
+```text
 Browser ──> Worker: pages, sign-in, admin, "Sync now" ──reads──> D1
               │ start workflow, poll its status                   ▲
               ▼                                                   │ writes snapshot
@@ -20,24 +20,24 @@ Browser ──> Worker: pages, sign-in, admin, "Sync now" ──reads──> D1
 
 ## Request and data paths
 
-1. A request enters `src/worker/router.ts`, which applies the access guard and calls a page handler. Pages read only
-   the current snapshot from D1.
+1. A request enters `src/worker/router.ts`, which applies the access guard and calls a page handler. Pages read only the
+   current snapshot from D1.
 2. `.github/workflows/sync.yml` runs `src/sync/main.ts` daily, or when an admin presses "Sync now". It publishes a new
    snapshot; it never talks to the Worker.
-3. The two sides share `src/shared`: the alert model, the column registry, snapshot building and publishing, and
-   key encryption.
+3. The two sides share `src/shared`: the alert model, the column registry, snapshot building and publishing, and key
+   encryption.
 
 ## Repository layout
 
-| Path | Contents |
-|---|---|
-| `src/worker` | The Cloudflare Worker |
-| `src/sync` | The sync job |
-| `src/shared` | Code used by both |
+| Path                               | Contents                                                  |
+|------------------------------------|-----------------------------------------------------------|
+| `src/worker`                       | The Cloudflare Worker                                     |
+| `src/sync`                         | The sync job                                              |
+| `src/shared`                       | Code used by both                                         |
 | `src/dev.ts`, `src/dev-actions.ts` | Local-only sign-in, sample data and a pretend Actions API |
-| `public` | Stylesheet, script, fonts (no data) |
-| `migrations` | D1 schema |
-| `fixtures`, `tests` | Sample data and tests |
+| `public`                           | Stylesheet, script, fonts (no data)                       |
+| `migrations`                       | D1 schema                                                 |
+| `fixtures`, `tests`                | Sample data and tests                                     |
 
 ## Invariants
 
