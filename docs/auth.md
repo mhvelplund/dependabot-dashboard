@@ -1,7 +1,7 @@
 # Sign-in and administration
 
 Read this when: you change sign-in, sessions, roles, the Admin page or credential storage.
-Covers: `src/worker/auth`, `src/worker/db/users.ts`, `src/worker/router.ts`
+Covers: `src/worker/auth`, `src/worker/db/users.ts`, `src/worker/db/apps.ts`, `src/worker/router.ts`, `src/worker/pages/admin.ts`, `src/worker/pages/admin-actions.ts`, `src/shared/crypto.ts`, `src/shared/pem.ts`
 
 ## Access rules
 
@@ -33,3 +33,20 @@ effect at once.
 - `BOOTSTRAP_ADMIN` becomes admin at sign-in only while no admin exists.
 - `setRole` and `removeUser` are single SQL statements that require the actor to be an admin and not the target, so at
   least one admin always remains.
+
+## Admin page
+
+Posts answer `303 /admin?msg=<code>`; the texts live in `MESSAGES` (`pages/admin.ts`). Nothing from the request is
+echoed.
+
+## GitHub App credentials
+
+One private GitHub App per account. The form takes exactly an App ID and a private key; saving a known App ID replaces
+its key, and a blank key keeps the saved one.
+
+- The key is checked (`normalizePrivateKey`: unencrypted RSA PEM; CRLF and stray whitespace are cleaned), encrypted
+  with AES-256-GCM under `CREDENTIALS_KEY`, bound to the app id, and stored in `github_apps`.
+- The Worker never decrypts it, never selects the key columns for display, and never logs request bodies. Only the sync
+  job decrypts.
+- `account_login` and the sync result are written by the sync job. Removing an App removes its alerts at the next sync.
+- Changing `CREDENTIALS_KEY` makes saved keys unreadable: paste them again.

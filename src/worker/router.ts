@@ -5,6 +5,7 @@ import type { Deps, Env } from './env.ts';
 import { pageResponse } from './pages/html.ts';
 import { messagePage } from './pages/signin.ts';
 import { handleAuth } from './auth/oauth.ts';
+import { postApp, postRemoveApp, postRemoveUser, postRole, postUser, showAdmin } from './pages/admin-actions.ts';
 import { applyFilter, showTable } from './pages/dashboard.ts';
 
 export interface Context {
@@ -52,12 +53,12 @@ const ROUTES: Route[] = [
     forUsers('GET', table.path, showTable(table)),
     forUsers('POST', table.path, applyFilter(table)),
   ]),
-  forAdmins('GET', '/admin', stub),
-  forAdmins('POST', '/admin/apps', stub),
-  forAdmins('POST', '/admin/apps/:id/remove', stub),
-  forAdmins('POST', '/admin/users', stub),
-  forAdmins('POST', '/admin/users/:login/role', stub),
-  forAdmins('POST', '/admin/users/:login/remove', stub),
+  forAdmins('GET', '/admin', showAdmin),
+  forAdmins('POST', '/admin/apps', postApp),
+  forAdmins('POST', '/admin/apps/:id/remove', postRemoveApp),
+  forAdmins('POST', '/admin/users', postUser),
+  forAdmins('POST', '/admin/users/:login/role', postRole),
+  forAdmins('POST', '/admin/users/:login/remove', postRemoveUser),
   forAdmins('POST', '/sync', stub),
   forAdmins('GET', '/sync', stub),
   forAdmins('GET', '/sync/status', stub),
