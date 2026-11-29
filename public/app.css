@@ -211,6 +211,11 @@ html:not(.js) .js-only,
   text-decoration: underline;
 }
 
+/* The visitor's Sign in link sits where the Sign out button does. */
+a.signout {
+  align-self: flex-start;
+}
+
 main {
   display: flex;
   flex: 1;
@@ -303,6 +308,11 @@ main {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px;
+}
+
+/* A visitor has fewer cards: one alone does not stretch across the page. */
+.totals > :only-child {
+  max-width: 360px;
 }
 
 .total {

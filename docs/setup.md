@@ -135,6 +135,13 @@ nobody else can install it.
 Overview → **Sync now**. It takes a few minutes. Afterwards Admin shows each App's account and "OK". Add other users on
 the same page.
 
+## Public access (optional)
+
+Off by default. An admin can switch on **Public access** in Admin, so that anyone with the address sees the Overview and
+Dependabot alerts of your public repositories without signing in. GitHub itself does not show those alerts to the
+public: read [what it exposes](auth.md#public-access) first. After an upgrade that introduces it, run one sync before
+there is anything to show.
+
 ## Releases and automatic deployment
 
 On a push to `main`, the **Release** workflow runs the checks. If the commits call for a new version (see
@@ -184,5 +191,6 @@ release can also be deployed with `gh workflow run deploy.yml --ref v<version>`.
 ## Free-tier limits worth knowing
 
 Workers: 100,000 requests a day, 10 ms CPU per request. D1: 5 million rows read and 100,000 written a day (a sync writes
-about two rows per alert and repository). GitHub Actions is free for public repositories; a private copy uses its
-monthly minutes.
+about two rows per alert and repository, and two more for each in the public copy). With public access on, visitors use
+the same request and read quotas. GitHub Actions is free for public repositories; a private copy uses its monthly
+minutes.

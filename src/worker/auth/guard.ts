@@ -1,4 +1,5 @@
 import type { Deps, Env } from '../env.ts';
+import { getPublicMode } from '../db/settings.ts';
 import { findByGithubId, type User } from '../db/users.ts';
 import { pageResponse } from '../pages/html.ts';
 import { deniedPage } from '../pages/signin.ts';
@@ -23,16 +24,33 @@ export function redirect(location: string, status = 302, cookies: string[] = [])
   return new Response(null, { status, headers });
 }
 
-/** The signed-in, still allowlisted user, or a redirect to sign-in. */
-export async function requireUser(request: Request, env: Env, deps: Deps): Promise<User | Response> {
+/** The signed-in, still allowlisted user, or null. */
+async function findUser(request: Request, env: Env, deps: Deps): Promise<User | null> {
   const token = parseCookies(request.headers.get('cookie'))[SESSION_COOKIE];
   const nowSec = Math.floor(deps.now().getTime() / 1000);
   const session = token ? await verifySession(token, env.SESSION_SECRET, nowSec) : null;
-  const user = session ? await findByGithubId(env.DB, session.githubId) : null;
-  if (user) return user;
+  return session ? findByGithubId(env.DB, session.githubId) : null;
+}
+
+function toSignIn(request: Request): Response {
   if (request.method !== 'GET' && request.method !== 'HEAD') return redirect('/login');
   const { pathname, search } = new URL(request.url);
   return redirect(`/login?next=${encodeURIComponent(pathname + search)}`);
+}
+
+/** The signed-in user, or a redirect to sign-in. */
+export async function requireUser(request: Request, env: Env, deps: Deps): Promise<User | Response> {
+  return (await findUser(request, env, deps)) ?? toSignIn(request);
+}
+
+/**
+ * For the pages public access opens: the signed-in user, or null for a visitor while public access is on, or a redirect
+ * to sign-in. A null user must only ever be shown the public copy.
+ */
+export async function requireViewer(request: Request, env: Env, deps: Deps): Promise<User | null | Response> {
+  const user = await findUser(request, env, deps);
+  if (user) return user;
+  return (await getPublicMode(env.DB)) ? null : toSignIn(request);
 }
 
 export async function requireAdmin(request: Request, env: Env, deps: Deps): Promise<User | Response> {

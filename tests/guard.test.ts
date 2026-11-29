@@ -9,9 +9,11 @@ const concrete = (pattern: string) => pattern.replace(':id', '1').replace(':logi
 
 test('the route list covers every page and action', () => {
   const routes = PRIVATE_ROUTES.map((r) => `${r.method} ${r.pattern} ${r.access}`);
-  for (const path of ['/', '/advisories', '/dependabot', '/code-scanning', '/secret-scanning']) {
-    assert.ok(routes.includes(`GET ${path} user`), path);
-    assert.ok(routes.includes(`POST ${path} user`), path);
+  // `viewer` routes are the ones public access opens to visitors.
+  const tables = { '/': 'viewer', '/dependabot': 'viewer', '/advisories': 'user', '/code-scanning': 'user', '/secret-scanning': 'user' };
+  for (const [path, access] of Object.entries(tables)) {
+    assert.ok(routes.includes(`GET ${path} ${access}`), path);
+    assert.ok(routes.includes(`POST ${path} ${access}`), path);
   }
   for (const route of [
     'GET /admin',

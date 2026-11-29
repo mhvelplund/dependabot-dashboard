@@ -1,17 +1,18 @@
 # Sign-in and administration
 
 Read this when: you change sign-in, sessions, roles, the Admin page or credential storage. Covers: `src/worker/auth`,
-`src/worker/db/users.ts`, `src/worker/db/apps.ts`, `src/worker/db/settings.ts`, `src/worker/router.ts`, `src/worker/pages/admin.ts`,
-`src/worker/pages/admin-actions.ts`, `src/shared/crypto.ts`, `src/shared/pem.ts`
+`src/worker/db/users.ts`, `src/worker/db/apps.ts`, `src/worker/db/settings.ts`, `src/worker/router.ts`,
+`src/worker/pages/admin.ts`, `src/worker/pages/admin-actions.ts`, `src/shared/crypto.ts`, `src/shared/pem.ts`
 
 ## Access rules
 
 - The deployed Worker (`src/worker/index.ts`) redirects plain HTTP to HTTPS before anything else, and pages send
   `Strict-Transport-Security`.
-- Every route in `router.ts` is declared `public`, `user` or `admin`; the router applies the guard, handlers never do it
-  themselves. `PRIVATE_ROUTES` is exported so a test can prove that none is open.
+- Every route in `router.ts` is declared `public`, `viewer`, `user` or `admin`; the router applies the guard, handlers
+  never do it themselves. `PRIVATE_ROUTES` is exported so a test can prove that none is open while public access is off.
 - Requests other than GET/HEAD must carry an `Origin` equal to the request's own, checked before any database access.
-- Anonymous visitors are redirected to `/login?next=<path>`. `next` is accepted only as a local path (`safeNextPath`).
+- Anonymous visitors are redirected to `/login?next=<path>`, except on `viewer` routes while public access is on.
+  `next` is accepted only as a local path (`safeNextPath`).
 - Members get the "You don't have access to Admin" page (403) on admin routes.
 
 ## GitHub sign-in
@@ -45,6 +46,22 @@ echoed.
 
 A switch on the Admin page (`POST /admin/public-mode`, `settings.public_mode`), **off by default**. The page warns
 that GitHub itself does not show these alerts to the public, and says when no public data has been written yet.
+
+While it is on, whoever has no valid session (signed out, expired, or removed from the list) may use the `viewer`
+routes: the tables in `PUBLIC_TABLES` (`columns.ts`), which are the Overview and Dependabot. Everything else still
+requires sign-in. Nobody sees more than a member does.
+
+Keeping private data out of a visitor's page:
+
+- Only the session and the switch decide which copy is read (`getSyncState(db, audience)`). Nothing in a request can.
+- A visitor reads only the [public copy](data-model.md), which holds public repositories and Dependabot alerts. Rows,
+  totals, owners and filter values all come from it. If it does not belong to the current snapshot, the page says there
+  is no data; it never falls back to the full data.
+- The public table specs drop the other count columns, so sorting or filtering on them is ignored.
+- A repository made private on GitHub stays visible **until the next sync**. Sync, or switch public access off, to hide
+  it sooner.
+
+Visitor traffic counts against the free-tier quotas; there is no rate limit.
 
 ## GitHub App credentials
 

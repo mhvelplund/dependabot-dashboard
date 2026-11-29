@@ -3,7 +3,8 @@
 Read this when: you are new to the project, or a change crosses the web app and the sync job. Covers: `src/worker`,
 `src/sync`, `src/shared`
 
-A private dashboard of open GitHub security alerts across several accounts.
+A private dashboard of open GitHub security alerts across several accounts. An admin may open part of it, public
+repositories' Dependabot alerts, to visitors.
 
 ```text
 Browser ──> Worker: pages, sign-in, admin, "Sync now" ──reads──> D1
@@ -43,6 +44,7 @@ Browser ──> Worker: pages, sign-in, admin, "Sync now" ──reads──> D1
 
 - zod is the only runtime npm dependency. It describes the app's own data (see [data-model.md](data-model.md)).
 - Nothing personal is committed: account names, domain and database ids come from deployment variables.
-- Alert data is only served by authenticated routes. Static files hold no data.
+- Alert data is only served to signed-in users, except that with [public access](auth.md#public-access) on, visitors
+  get the public copy: public repositories' Dependabot alerts. Static files hold no data.
 - Private keys and secret-scanning values never appear in a response or a log.
 - The free Cloudflare tier is the budget: at most 50 D1 queries and 10 ms CPU per request.
