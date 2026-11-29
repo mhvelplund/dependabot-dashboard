@@ -1,3 +1,9 @@
+## v1.0.0 (2026-11-29)
+
+### Feat
+
+- release 1.0.0 with the version in the side menu (#7)
+
 ## v0.3.1 (2026-11-29)
 
 ### Fix
