@@ -1,7 +1,7 @@
 # Sign-in and administration
 
 Read this when: you change sign-in, sessions, roles, the Admin page or credential storage. Covers: `src/worker/auth`,
-`src/worker/db/users.ts`, `src/worker/db/apps.ts`, `src/worker/router.ts`, `src/worker/pages/admin.ts`,
+`src/worker/db/users.ts`, `src/worker/db/apps.ts`, `src/worker/db/settings.ts`, `src/worker/router.ts`, `src/worker/pages/admin.ts`,
 `src/worker/pages/admin-actions.ts`, `src/shared/crypto.ts`, `src/shared/pem.ts`
 
 ## Access rules
@@ -40,6 +40,11 @@ effect at once.
 
 Posts answer `303 /admin?msg=<code>`; the texts live in `MESSAGES` (`pages/admin.ts`). Nothing from the request is
 echoed.
+
+## Public access
+
+A switch on the Admin page (`POST /admin/public-mode`, `settings.public_mode`), **off by default**. The page warns
+that GitHub itself does not show these alerts to the public, and says when no public data has been written yet.
 
 ## GitHub App credentials
 

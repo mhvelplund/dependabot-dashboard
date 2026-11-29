@@ -21,6 +21,9 @@ export const MESSAGES: Record<string, { text: string; error?: boolean }> = {
   'user-invalid': { text: 'Enter a valid GitHub username and role.', error: true },
   'role-changed': { text: 'Role changed.' },
   'user-removed': { text: 'User removed.' },
+  'public-on': { text: 'Public access is on.' },
+  'public-off': { text: 'Public access is off.' },
+  'public-invalid': { text: 'Choose whether public access is on or off.', error: true },
   refused: { text: 'That change was refused. You cannot change your own role or remove yourself.', error: true },
 };
 
@@ -99,11 +102,29 @@ function usersSection(users: User[], me: User): SafeHtml {
 </section>`;
 }
 
+function publicSection({ on, hasData }: PublicAccess): SafeHtml {
+  return html`<section class="card settings" aria-label="Public access">
+<div class="intro"><h2>Public access</h2>
+<p>Lets anyone see the Overview and Dependabot alerts of public repositories without signing in. GitHub itself shows these alerts only to people with access to the repository. A repository you make private stays visible here until the next sync.</p></div>
+<form class="public-mode" method="post" action="/admin/public-mode"><input type="hidden" name="public" value="${on ? 'off' : 'on'}"><button type="submit" class="switch" role="switch" aria-checked="${String(on)}" aria-label="Public access"><span></span></button><span>${
+    on ? 'On: anyone can see public repositories.' : 'Off: only signed-in users can see the dashboard.'
+  }</span></form>
+${!hasData && html`<p class="footnote">No public data yet. It appears after the next sync.</p>`}
+</section>`;
+}
+
+export interface PublicAccess {
+  on: boolean;
+  /** False until a sync has written a public copy. */
+  hasData: boolean;
+}
+
 export function adminPage(page: {
   user: User;
   apps: AppSummary[];
   users: User[];
   summary: Summary | null;
+  publicAccess: PublicAccess;
   message: string | null;
 }): SafeHtml {
   const message = page.message !== null && Object.hasOwn(MESSAGES, page.message) ? MESSAGES[page.message]! : null;
@@ -117,6 +138,6 @@ export function adminPage(page: {
     active: 'admin',
     summary: page.summary,
     showRole: true,
-    content: html`${notice}${appsSection(page.apps)}${usersSection(page.users, page.user)}`,
+    content: html`${notice}${appsSection(page.apps)}${usersSection(page.users, page.user)}${publicSection(page.publicAccess)}`,
   });
 }

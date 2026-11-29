@@ -775,6 +775,42 @@ table.data.people {
   cursor: pointer;
 }
 
+.public-mode {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.switch {
+  flex: none;
+  width: 44px;
+  height: 24px;
+  padding: 2px;
+  border: 1px solid #5a5a5a;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.switch span {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #858585;
+}
+
+.switch[aria-checked='true'] {
+  border-color: var(--button);
+  background: var(--button);
+}
+
+.switch[aria-checked='true'] span {
+  margin-left: auto;
+  background: var(--strong);
+}
+
 .footnote {
   margin: 0;
   padding: 12px 20px;

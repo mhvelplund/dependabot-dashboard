@@ -1,7 +1,14 @@
 /** Reads what the sync job published. */
 import type { D1Database } from '@cloudflare/workers-types';
 import { z } from 'zod';
-import { summarySchema, tableFacetsSchema, type Facet, type Summary, type TableId } from '../../shared/model.ts';
+import {
+  PUBLIC_ID_SUFFIX,
+  summarySchema,
+  tableFacetsSchema,
+  type Facet,
+  type Summary,
+  type TableId,
+} from '../../shared/model.ts';
 import { DataError, parseOwn, parseOwnJson } from '../../shared/validation.ts';
 
 const syncRowSchema = z.object({
@@ -20,9 +27,23 @@ export interface SyncState {
   unreadable: boolean;
 }
 
-export async function getSyncState(db: D1Database): Promise<SyncState> {
+/** Who is reading: signed-in users see everything, visitors only the public copy. */
+export type Audience = 'members' | 'public';
+
+/** True when the public copy belongs to the current snapshot. */
+const CURRENT_PUBLIC = `public_snapshot_id = snapshot_id || '${PUBLIC_ID_SUFFIX}'`;
+
+/** The public query never reads the full snapshot's id or summary, so it cannot fall back to them. */
+const COPIES: Record<Audience, string> = {
+  members: 'snapshot_id AS snapshotId, summary',
+  public:
+    `CASE WHEN ${CURRENT_PUBLIC} THEN public_snapshot_id END AS snapshotId, ` +
+    `CASE WHEN ${CURRENT_PUBLIC} THEN public_summary END AS summary`,
+};
+
+export async function getSyncState(db: D1Database, audience: Audience): Promise<SyncState> {
   const found = await db
-    .prepare('SELECT snapshot_id AS snapshotId, synced_at AS syncedAt, summary, notice FROM sync_state WHERE id = 1')
+    .prepare(`SELECT ${COPIES[audience]}, synced_at AS syncedAt, notice FROM sync_state WHERE id = 1`)
     .first();
   const row = parseOwn(syncRowSchema, found, 'The sync state');
   const state: SyncState = { ...row, summary: null, unreadable: false };

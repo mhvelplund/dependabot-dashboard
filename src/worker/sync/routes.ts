@@ -37,7 +37,7 @@ export async function postSync(context: UserContext): Promise<Response> {
   const { request, env, deps, user } = context;
   const next = safeNextPath(new URLSearchParams(await request.text()).get('next'));
   const asJson = wantsJson(request);
-  const blocked = await syncReadiness(env, (await getSyncState(env.DB)).summary);
+  const blocked = await syncReadiness(env, (await getSyncState(env.DB, 'members')).summary);
   if (blocked) {
     return asJson
       ? json({ error: 'not-configured' }, 409)

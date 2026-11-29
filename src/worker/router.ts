@@ -5,7 +5,15 @@ import type { Deps, Env } from './env.ts';
 import { pageResponse } from './pages/html.ts';
 import { messagePage } from './pages/signin.ts';
 import { handleAuth } from './auth/oauth.ts';
-import { postApp, postRemoveApp, postRemoveUser, postRole, postUser, showAdmin } from './pages/admin-actions.ts';
+import {
+  postApp,
+  postPublicMode,
+  postRemoveApp,
+  postRemoveUser,
+  postRole,
+  postUser,
+  showAdmin,
+} from './pages/admin-actions.ts';
 import { applyFilter, showTable } from './pages/dashboard.ts';
 import { postSync, showSync, syncStatus } from './sync/routes.ts';
 
@@ -58,6 +66,7 @@ const ROUTES: Route[] = [
   forAdmins('POST', '/admin/users', postUser),
   forAdmins('POST', '/admin/users/:login/role', postRole),
   forAdmins('POST', '/admin/users/:login/remove', postRemoveUser),
+  forAdmins('POST', '/admin/public-mode', postPublicMode),
   forAdmins('POST', '/sync', postSync),
   forAdmins('GET', '/sync', showSync),
   forAdmins('GET', '/sync/status', syncStatus),

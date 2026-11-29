@@ -37,7 +37,7 @@ function explanation(state: SyncState, user: User): SafeHtml | false {
 
 export function showTable(spec: TableSpec) {
   return async ({ env, url, user }: UserContext): Promise<Response> => {
-    const state = await getSyncState(env.DB);
+    const state = await getSyncState(env.DB, 'members');
     const { summary, snapshotId } = state;
     const banner = explanation(state, user);
     const query = parseTableQuery(spec, url.searchParams);
@@ -95,7 +95,7 @@ export function applyFilter(spec: TableSpec) {
   return async ({ request, env, url }: UserContext): Promise<Response> => {
     const form = new URLSearchParams(await request.text());
     const current = parseTableQuery(spec, url.searchParams);
-    const { snapshotId } = await getSyncState(env.DB);
+    const { snapshotId } = await getSyncState(env.DB, 'members');
     if (!snapshotId) return redirect(tableUrl(spec, current), 303);
 
     let facets;

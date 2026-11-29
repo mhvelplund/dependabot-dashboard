@@ -20,6 +20,7 @@ test('the route list covers every page and action', () => {
     'POST /admin/users',
     'POST /admin/users/:login/role',
     'POST /admin/users/:login/remove',
+    'POST /admin/public-mode',
     'POST /sync',
     'GET /sync',
     'GET /sync/status',

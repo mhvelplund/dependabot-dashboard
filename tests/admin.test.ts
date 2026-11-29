@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appAad, decryptSecret } from '../src/shared/crypto.ts';
 import { listApps, saveApp } from '../src/worker/db/apps.ts';
+import { getPublicMode } from '../src/worker/db/settings.ts';
 import { listUsers } from '../src/worker/db/users.ts';
 import { CREDENTIALS_KEY, NOW, testApp } from './helpers/app.ts';
 import { rsaKeys } from './helpers/keys.ts';
@@ -197,10 +198,56 @@ test('members get the denied page and change nothing', async () => {
     app.post('/admin/users', { username: 'friend', role: 'admin' }, { as: 'member' }),
     app.post('/admin/users/member1/role', { role: 'admin' }, { as: 'member' }),
     app.post('/admin/users/admin1/remove', {}, { as: 'member' }),
+    app.post('/admin/public-mode', { public: 'on' }, { as: 'member' }),
   ];
   for (const response of await Promise.all(attempts)) {
     assert.equal(response.status, 403);
     assert.ok((await response.text()).includes("<h1>You don't have access to Admin</h1>"));
   }
   assert.deepEqual([await stored(app), await users(app)], before);
+  assert.equal(await getPublicMode(app.env.DB), false);
+});
+
+const switchTo = (app: App, value: string) => app.post('/admin/public-mode', { public: value }, admin);
+
+test('public access is off by default, and the switch offers to turn it on', async () => {
+  const app = await testApp();
+  assert.equal(await getPublicMode(app.env.DB), false);
+  const body = await page(app);
+  assert.match(
+    body,
+    /action="\/admin\/public-mode"><input type="hidden" name="public" value="on"><button type="submit" class="switch" role="switch" aria-checked="false" aria-label="Public access"/,
+  );
+  for (const text of ['without signing in', 'only to people with access to the repository', 'until the next sync']) {
+    assert.ok(body.includes(text), text);
+  }
+});
+
+test('an admin turns public access on and off', async () => {
+  const app = await testApp();
+  assert.equal(location(await switchTo(app, 'on')), '/admin?msg=public-on');
+  assert.equal(await getPublicMode(app.env.DB), true);
+  const on = await page(app, '/admin?msg=public-on');
+  assert.match(on, /value="off"><button type="submit" class="switch" role="switch" aria-checked="true"/);
+  assert.ok(on.includes('Public access is on.'));
+
+  assert.equal(location(await switchTo(app, 'off')), '/admin?msg=public-off');
+  assert.equal(await getPublicMode(app.env.DB), false);
+  assert.ok((await page(app, '/admin?msg=public-off')).includes('Public access is off.'));
+});
+
+test('anything but on or off changes nothing', async () => {
+  const app = await testApp();
+  await switchTo(app, 'on');
+  for (const value of ['', '1', 'true', 'OFF']) {
+    assert.equal(location(await switchTo(app, value)), '/admin?msg=public-invalid', value);
+  }
+  assert.equal(location(await app.post('/admin/public-mode', {}, admin)), '/admin?msg=public-invalid');
+  assert.equal(await getPublicMode(app.env.DB), true);
+});
+
+test('admin says when there is no public data to show yet', async () => {
+  const waiting = 'No public data yet. It appears after the next sync.';
+  assert.ok(!(await page(await testApp())).includes(waiting));
+  assert.ok((await page(await testApp({ results: null }))).includes(waiting));
 });
