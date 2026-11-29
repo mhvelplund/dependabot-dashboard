@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { publishSnapshot } from '../src/shared/publish.ts';
-import { buildSnapshot } from '../src/shared/snapshot.ts';
+import { buildSnapshot, publicSnapshot } from '../src/shared/snapshot.ts';
 import type { SqlClient } from '../src/shared/sql.ts';
 import { mockupResults } from '../fixtures/mockup.ts';
 import { largeResults } from '../fixtures/large.ts';
@@ -17,9 +17,9 @@ const state = async (db: SqlClient) => (await db.query('SELECT * FROM sync_state
 test('publishes rows and points sync_state at them', async () => {
   const { sql } = testDb();
   await publishSnapshot(sql, mockup, { id: 'a', syncedAt: AT });
-  assert.equal(await count(sql, 'alerts'), mockup.alerts.length);
-  assert.equal(await count(sql, 'repos'), mockup.repos.length);
-  assert.equal(await count(sql, 'facets'), 5);
+  assert.equal(await count(sql, 'alerts', "snapshot_id = 'a'"), mockup.alerts.length);
+  assert.equal(await count(sql, 'repos', "snapshot_id = 'a'"), mockup.repos.length);
+  assert.equal(await count(sql, 'facets', "snapshot_id = 'a'"), 5);
   const row = await state(sql);
   assert.equal(row.snapshot_id, 'a');
   assert.equal(row.synced_at, AT);
@@ -69,8 +69,9 @@ test('replaces the previous snapshot', async () => {
   await publishSnapshot(sql, mockup, { id: 'a', syncedAt: AT });
   await publishSnapshot(sql, mockup, { id: 'b', syncedAt: AT });
   for (const table of ['alerts', 'repos', 'facets']) {
-    assert.equal(await count(sql, table, "snapshot_id = 'a'"), 0, table);
+    assert.equal(await count(sql, table, "snapshot_id IN ('a', 'a:public')"), 0, table);
     assert.ok((await count(sql, table, "snapshot_id = 'b'")) > 0, table);
+    assert.ok((await count(sql, table, "snapshot_id = 'b:public'")) > 0, table);
   }
 });
 
@@ -114,7 +115,7 @@ test('chunks large inserts', async () => {
   await publishSnapshot(recording, large, { id: 'a', syncedAt: AT, maxRows: 100 });
   assert.ok(chunkSizes.length >= 10);
   assert.ok(chunkSizes.every((n) => n <= 100));
-  assert.equal(await count(sql, 'alerts'), large.alerts.length);
+  assert.equal(await count(sql, 'alerts', "snapshot_id = 'a'"), large.alerts.length);
 });
 
 test('chunks by size as well as by row count', async () => {
@@ -142,4 +143,40 @@ test('an empty snapshot clears data and records the notice', async () => {
   const row = await state(sql);
   assert.equal(row.notice, 'no-apps');
   assert.equal(row.snapshot_id, 'b');
+});
+
+test('publishes a public copy beside the full snapshot and points sync_state at it', async () => {
+  const { sql } = testDb();
+  await publishSnapshot(sql, mockup, { id: 'a', syncedAt: AT });
+  const row = await state(sql);
+  assert.equal(row.public_snapshot_id, 'a:public');
+  assert.deepEqual(JSON.parse(row.public_summary as string), publicSnapshot(mockup).summary);
+  assert.equal(await count(sql, 'alerts', "snapshot_id = 'a:public'"), 16);
+  assert.equal(await count(sql, 'repos', "snapshot_id = 'a:public'"), 2);
+  assert.equal(await count(sql, 'facets', "snapshot_id = 'a:public'"), 5);
+  const leaked = "snapshot_id = 'a:public' AND (kind <> 'dependabot' OR repo LIKE 'sample-org/%')";
+  assert.equal(await count(sql, 'alerts', leaked), 0);
+});
+
+test('a failure while writing the public copy keeps both old copies', async () => {
+  const { sql } = testDb();
+  await publishSnapshot(sql, mockup, { id: 'a', syncedAt: AT });
+  const failing: SqlClient = {
+    query: async (statement, params) => {
+      if (statement.startsWith('INSERT') && params![0] === 'b:public') throw new Error('boom');
+      return sql.query(statement, params);
+    },
+  };
+  await assert.rejects(publishSnapshot(failing, mockup, { id: 'b', syncedAt: AT }), /boom/);
+  const row = await state(sql);
+  assert.equal(row.snapshot_id, 'a');
+  assert.equal(row.public_snapshot_id, 'a:public');
+  assert.equal(await count(sql, 'alerts', "snapshot_id = 'a:public'"), 16);
+});
+
+test('public mode starts switched off', async () => {
+  const { sql } = testDb();
+  assert.deepEqual(await sql.query('SELECT * FROM settings'), [{ id: 1, public_mode: 0 }]);
+  await assert.rejects(sql.query('UPDATE settings SET public_mode = 2'), /CHECK/);
+  await assert.rejects(sql.query('INSERT INTO settings (id) VALUES (2)'), /CHECK/);
 });

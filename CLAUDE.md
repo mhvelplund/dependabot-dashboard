@@ -67,9 +67,10 @@ Two programs that share data only through D1:
 `src/shared/columns.ts` is the single description of the tables: the sync builds filter facets from each column's
 `value`, the Worker filters and sorts with its `sql`.
 
-`src/worker/router.ts` declares each route `public`, `user` or `admin` and applies the guard. Outside calls and the
-clock are injected as `Deps`, so tests drive the real handler against in-memory SQLite with the real migrations
-(`tests/helpers`). The deployed entry is `src/worker/index.ts`; `src/dev.ts` adds the local-only routes.
+`src/worker/router.ts` declares each route `public`, `viewer` (open to visitors while public access is on), `user` or
+`admin` and applies the guard. Outside calls and the clock are injected as `Deps`, so tests drive the real handler
+against in-memory SQLite with the real migrations (`tests/helpers`). The deployed entry is `src/worker/index.ts`;
+`src/dev.ts` adds the local-only routes.
 
 ## Constraints that span files
 
@@ -77,6 +78,8 @@ clock are injected as `Deps`, so tests drive the real handler against in-memory 
   "no alerts".
 - Workflow logs are public: the sync logs counts, positions, step names and HTTP statuses only.
 - Private keys and secret-scanning values never reach a response or a log.
+- A visitor who is not signed in reads only the public copy of a snapshot (public repositories, `PUBLIC_KINDS`), never
+  the full one.
 - Free-tier budget per request: 50 D1 queries and 10 ms CPU. Filtering and sorting happen in SQL.
 - HTML is built only with the `html` tag (`src/worker/pages/html.ts`). The CSP forbids inline styles and scripts.
 - The sync job is installed with `npm ci --omit=dev`, so what it imports may depend only on zod.

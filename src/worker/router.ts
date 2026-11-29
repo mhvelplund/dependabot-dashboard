@@ -1,11 +1,19 @@
-import { TABLES } from '../shared/columns.ts';
-import { isSameOrigin, requireAdmin, requireUser } from './auth/guard.ts';
+import { PUBLIC_TABLES, TABLES } from '../shared/columns.ts';
+import { isSameOrigin, requireAdmin, requireUser, requireViewer } from './auth/guard.ts';
 import type { User } from './db/users.ts';
 import type { Deps, Env } from './env.ts';
 import { pageResponse } from './pages/html.ts';
 import { messagePage } from './pages/signin.ts';
 import { handleAuth } from './auth/oauth.ts';
-import { postApp, postRemoveApp, postRemoveUser, postRole, postUser, showAdmin } from './pages/admin-actions.ts';
+import {
+  postApp,
+  postPublicMode,
+  postRemoveApp,
+  postRemoveUser,
+  postRole,
+  postUser,
+  showAdmin,
+} from './pages/admin-actions.ts';
 import { applyFilter, showTable } from './pages/dashboard.ts';
 import { postSync, showSync, syncStatus } from './sync/routes.ts';
 
@@ -17,16 +25,26 @@ export interface Context {
   params: Record<string, string>;
 }
 export type UserContext = Context & { user: User };
+/** `user` is null for a visitor who is not signed in. */
+export type ViewerContext = Context & { user: User | null };
 
 type Method = 'GET' | 'POST';
 type Route =
   | { method: Method; pattern: string; access: 'public'; handler: (c: Context) => Promise<Response> }
+  | { method: Method; pattern: string; access: 'viewer'; handler: (c: ViewerContext) => Promise<Response> }
   | { method: Method; pattern: string; access: 'user' | 'admin'; handler: (c: UserContext) => Promise<Response> };
 
 const open = (method: Method, pattern: string, handler: (c: Context) => Promise<Response>): Route => ({
   method,
   pattern,
   access: 'public',
+  handler,
+});
+/** For signed-in users, and for visitors while public access is on. */
+const forViewers = (method: Method, pattern: string, handler: (c: ViewerContext) => Promise<Response>): Route => ({
+  method,
+  pattern,
+  access: 'viewer',
   handler,
 });
 const forUsers = (method: Method, pattern: string, handler: (c: UserContext) => Promise<Response>): Route => ({
@@ -48,22 +66,26 @@ const ROUTES: Route[] = [
     open('GET', path, ({ request, env, deps }) => handleAuth(request, env, deps)),
   ),
   open('POST', '/auth/logout', ({ request, env, deps }) => handleAuth(request, env, deps)),
-  ...Object.values(TABLES).flatMap((table) => [
-    forUsers('GET', table.path, showTable(table)),
-    forUsers('POST', table.path, applyFilter(table)),
-  ]),
+  ...Object.values(TABLES).flatMap((table) => {
+    const access = PUBLIC_TABLES[table.id] ? forViewers : forUsers;
+    return [access('GET', table.path, showTable(table)), access('POST', table.path, applyFilter(table))];
+  }),
   forAdmins('GET', '/admin', showAdmin),
   forAdmins('POST', '/admin/apps', postApp),
   forAdmins('POST', '/admin/apps/:id/remove', postRemoveApp),
   forAdmins('POST', '/admin/users', postUser),
   forAdmins('POST', '/admin/users/:login/role', postRole),
   forAdmins('POST', '/admin/users/:login/remove', postRemoveUser),
+  forAdmins('POST', '/admin/public-mode', postPublicMode),
   forAdmins('POST', '/sync', postSync),
   forAdmins('GET', '/sync', showSync),
   forAdmins('GET', '/sync/status', syncStatus),
 ];
 
-/** Every route that needs a signed-in user, for tests that check none is left open. */
+/**
+ * Every route that needs a signed-in user unless public access opens it (`viewer`), for tests that check none is left
+ * open.
+ */
 export const PRIVATE_ROUTES = ROUTES.filter((r) => r.access !== 'public').map(({ method, pattern, access }) => ({
   method,
   pattern,
@@ -110,6 +132,10 @@ async function route(request: Request, env: Env, deps: Deps): Promise<Response> 
 
   const context: Context = { request, env, deps, url, params: found.params };
   if (found.route.access === 'public') return found.route.handler(context);
+  if (found.route.access === 'viewer') {
+    const viewer = await requireViewer(request, env, deps);
+    return viewer instanceof Response ? viewer : found.route.handler({ ...context, user: viewer });
+  }
   const guard = found.route.access === 'admin' ? requireAdmin : requireUser;
   const user = await guard(request, env, deps);
   return user instanceof Response ? user : found.route.handler({ ...context, user });

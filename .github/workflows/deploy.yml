@@ -75,9 +75,9 @@ jobs:
         run: |
           base="https://$DOMAIN"
           curl -fsS --retry 20 --retry-delay 15 --retry-all-errors "$base/api/health" | grep -q '"status":"ok"'
-          # Without signing in, a data page must lead to sign-in.
-          answer=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' "$base/dependabot")
+          # Without signing in, a members-only data page must lead to sign-in, whether public access is on or off.
+          answer=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' "$base/secret-scanning")
           case "$answer" in
             "302 $base/login"*) ;;
-            *) echo "::error::/dependabot answered '$answer' without a session"; exit 1 ;;
+            *) echo "::error::/secret-scanning answered '$answer' without a session"; exit 1 ;;
           esac

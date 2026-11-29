@@ -1,6 +1,7 @@
 /** Request handlers for Admin. The router has already required an admin and a same-origin request. */
 import { redirect } from '../auth/guard.ts';
 import { listApps, removeApp, saveApp } from '../db/apps.ts';
+import { getPublicMode, setPublicMode } from '../db/settings.ts';
 import { getSyncState } from '../db/snapshot.ts';
 import { addUser, listUsers, removeUser, setRole, type Role } from '../db/users.ts';
 import type { UserContext } from '../router.ts';
@@ -12,8 +13,17 @@ const formOf = async (request: Request) => new URLSearchParams(await request.tex
 const asRole = (value: string | null): Role | null => (value === 'admin' || value === 'member' ? value : null);
 
 export async function showAdmin({ env, url, user }: UserContext): Promise<Response> {
-  const [apps, users, { summary }] = await Promise.all([listApps(env.DB), listUsers(env.DB), getSyncState(env.DB)]);
-  return pageResponse(adminPage({ user, apps, users, summary, message: url.searchParams.get('msg') }));
+  const [apps, users, { summary }, visitors, publicMode] = await Promise.all([
+    listApps(env.DB),
+    listUsers(env.DB),
+    getSyncState(env.DB, 'members'),
+    getSyncState(env.DB, 'public'),
+    getPublicMode(env.DB),
+  ]);
+  const publicAccess = { on: publicMode, hasData: visitors.snapshotId !== null };
+  return pageResponse(
+    adminPage({ user, apps, users, summary, publicAccess, message: url.searchParams.get('msg') }),
+  );
 }
 
 export async function postApp({ request, env, deps, user }: UserContext): Promise<Response> {
@@ -51,4 +61,11 @@ export async function postRole({ request, env, user, params }: UserContext): Pro
 
 export async function postRemoveUser({ env, user, params }: UserContext): Promise<Response> {
   return done((await removeUser(env.DB, user.login, params.login!)) ? 'user-removed' : 'refused');
+}
+
+export async function postPublicMode({ request, env }: UserContext): Promise<Response> {
+  const choice = (await formOf(request)).get('public');
+  if (choice !== 'on' && choice !== 'off') return done('public-invalid');
+  await setPublicMode(env.DB, choice === 'on');
+  return done(`public-${choice}`);
 }

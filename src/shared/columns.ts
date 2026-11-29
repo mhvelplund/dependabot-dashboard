@@ -2,7 +2,7 @@
  * The one description of every table. The sync job uses `value` to build filter facets; the Worker uses the rest to
  * render headers, parse query strings and write SQL. `value` and `sql` must agree.
  */
-import type { AlertRow, Kind, RepoRow, TableId } from './model.ts';
+import { KINDS, PUBLIC_KINDS, type AlertRow, type Kind, type RepoRow, type TableId } from './model.ts';
 
 export type ColumnType = 'text' | 'enum' | 'number' | 'date';
 
@@ -198,4 +198,14 @@ export const TABLES: Record<TableId, TableSpec> = {
     ],
     defaultSort: NEWEST_FIRST,
   },
+};
+
+/** An Overview column that counts a kind visitors may not see. */
+const countsHiddenKind = (column: Column): boolean =>
+  KINDS.some((kind) => !PUBLIC_KINDS.includes(kind) && REPO_COUNT_COLUMNS[kind] === column.sql);
+
+/** The tables visitors who are not signed in may open, with only the columns the public copy has data for. */
+export const PUBLIC_TABLES: Partial<Record<TableId, TableSpec>> = {
+  repos: { ...TABLES.repos, columns: TABLES.repos.columns.filter((c) => !countsHiddenKind(c)) },
+  ...Object.fromEntries(PUBLIC_KINDS.map((kind) => [kind, TABLES[kind]])),
 };

@@ -51,8 +51,8 @@ test('an invalid snapshot is not written, and the error names the place but not 
     assert.equal(describeForLog(error), error.message, 'safe for the public log');
     return true;
   });
-  const ids = await db.sql.query('SELECT DISTINCT snapshot_id AS id FROM alerts');
-  assert.deepEqual(ids, [{ id: 'good' }]);
+  const ids = await db.sql.query('SELECT DISTINCT snapshot_id AS id FROM alerts ORDER BY id');
+  assert.deepEqual(ids, [{ id: 'good' }, { id: 'good:public' }]);
 });
 
 const DAMAGE: Record<string, string> = {

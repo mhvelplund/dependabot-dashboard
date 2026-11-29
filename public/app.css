@@ -211,6 +211,11 @@ html:not(.js) .js-only,
   text-decoration: underline;
 }
 
+/* The visitor's Sign in link sits where the Sign out button does. */
+a.signout {
+  align-self: flex-start;
+}
+
 main {
   display: flex;
   flex: 1;
@@ -303,6 +308,11 @@ main {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px;
+}
+
+/* A visitor has fewer cards: one alone does not stretch across the page. */
+.totals > :only-child {
+  max-width: 360px;
 }
 
 .total {
@@ -773,6 +783,42 @@ table.data.people {
   font: inherit;
   font-weight: 500;
   cursor: pointer;
+}
+
+.public-mode {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.switch {
+  flex: none;
+  width: 44px;
+  height: 24px;
+  padding: 2px;
+  border: 1px solid #5a5a5a;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.switch span {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #858585;
+}
+
+.switch[aria-checked='true'] {
+  border-color: var(--button);
+  background: var(--button);
+}
+
+.switch[aria-checked='true'] span {
+  margin-left: auto;
+  background: var(--strong);
 }
 
 .footnote {

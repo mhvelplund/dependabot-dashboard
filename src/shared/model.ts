@@ -8,6 +8,12 @@ export const KINDS = ['advisory', 'dependabot', 'code_scanning', 'secret_scannin
 export const kindSchema = z.enum(KINDS);
 export type Kind = z.infer<typeof kindSchema>;
 
+/** The only alert kinds that visitors who are not signed in may ever see, for public repositories. */
+export const PUBLIC_KINDS: readonly Kind[] = ['dependabot'];
+
+/** Appended to a snapshot id to name its public copy. */
+export const PUBLIC_ID_SUFFIX = ':public';
+
 export const tableIdSchema = z.enum([...KINDS, 'repos']);
 export type TableId = z.infer<typeof tableIdSchema>;
 

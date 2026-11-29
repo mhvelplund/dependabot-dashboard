@@ -1,15 +1,17 @@
 import type { Column, TableSpec } from '../../shared/columns.ts';
 import type { Kind, Summary } from '../../shared/model.ts';
+import type { Audience } from '../db/snapshot.ts';
 import { formatDate } from './format.ts';
 import { html, safeGitHubUrl, type SafeHtml } from './html.ts';
 
-export function alertsSubtitle(summary: Summary, spec: TableSpec): string {
+export function alertsSubtitle(summary: Summary, spec: TableSpec, audience: Audience): string {
   const totals = summary.totals[spec.id as Kind];
   if (!totals.available) return 'Not enabled on any repository.';
   const noun = spec.id === 'advisory' ? 'advisories' : 'alerts';
   const singular = spec.id === 'advisory' ? 'advisory' : 'alert';
   const target = spec.id === 'advisory' ? 'advisory' : 'alert';
-  return `${totals.open} open ${totals.open === 1 ? singular : noun}. Each description links to the ${target} on GitHub.`;
+  const open = `${totals.open} open ${totals.open === 1 ? singular : noun}.`;
+  return audience === 'public' ? open : `${open} Each description links to the ${target} on GitHub.`;
 }
 
 const dash = html`<span class="muted">—</span>`;
@@ -55,4 +57,12 @@ export function alertCell(column: Column, row: Record<string, unknown>): SafeHtm
     default:
       return optional(row[column.key]);
   }
+}
+
+/**
+ * A visitor's cells. GitHub shows alerts only to people with access to the repository, so the description is not a
+ * link.
+ */
+export function visitorAlertCell(column: Column, row: Record<string, unknown>): SafeHtml {
+  return column.key === 'title' ? html`<td class="title">${row.title}</td>` : alertCell(column, row);
 }

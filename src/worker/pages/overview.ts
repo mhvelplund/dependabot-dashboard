@@ -1,5 +1,6 @@
 import { REPO_COUNT_COLUMNS, TABLES, type Column } from '../../shared/columns.ts';
-import { KINDS, type Kind, type Summary } from '../../shared/model.ts';
+import { KINDS, PUBLIC_KINDS, type Kind, type Summary } from '../../shared/model.ts';
+import type { Audience } from '../db/snapshot.ts';
 import { toSearchParams, type TableQuery } from '../table/params.ts';
 import { tableUrl } from './filters.ts';
 import { listWords } from './format.ts';
@@ -12,13 +13,15 @@ const CARD_TITLES: Record<Kind, string> = {
   secret_scanning: 'Secret scanning alerts',
 };
 
-export function overviewSubtitle(summary: Summary): string {
-  const repos = summary.repoCount === 1 ? 'repository' : 'repositories';
+export function overviewSubtitle(summary: Summary, audience: Audience): string {
+  const open = audience === 'public';
+  const issues = open ? listWords(PUBLIC_KINDS.map((kind) => CARD_TITLES[kind])) : 'security issues';
+  const repos = `${open ? 'public ' : ''}${summary.repoCount === 1 ? 'repository' : 'repositories'}`;
   const owners = summary.owners.length ? ` in ${listWords(summary.owners)}` : '';
-  return `Open security issues across ${summary.repoCount} ${repos}${owners}.`;
+  return `Open ${issues} across ${summary.repoCount} ${repos}${owners}.`;
 }
 
-export function totalCards(summary: Summary): SafeHtml {
+export function totalCards(summary: Summary, kinds: readonly Kind[]): SafeHtml {
   const card = (kind: Kind): SafeHtml => {
     const totals = summary.totals[kind];
     let detail = `${totals.critical} critical · ${totals.high} high`;
@@ -28,7 +31,7 @@ export function totalCards(summary: Summary): SafeHtml {
       totals.available ? totals.open : '—'
     }</span><span class="detail${!totals.available && ' off'}">${detail}</span></a>`;
   };
-  return html`<section class="totals" aria-label="Totals">${KINDS.map(card)}</section>`;
+  return html`<section class="totals" aria-label="Totals">${kinds.map(card)}</section>`;
 }
 
 /** A GET form, so choosing an owner is just another bookmarkable URL. It keeps the sort and column filters. */
