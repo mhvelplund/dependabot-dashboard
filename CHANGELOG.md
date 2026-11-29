@@ -1,3 +1,9 @@
+## v0.2.1 (2026-11-29)
+
+### Fix
+
+- fit tables to their rows on phones (#4)
+
 ## v0.2.0 (2026-11-28)
 
 ### Feat
