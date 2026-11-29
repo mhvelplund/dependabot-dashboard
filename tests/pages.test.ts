@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import type { D1Database } from '@cloudflare/workers-types';
 import { TABLES } from '../src/shared/columns.ts';
 import { publishSnapshot } from '../src/shared/publish.ts';
 import { buildSnapshot } from '../src/shared/snapshot.ts';
+import { setPublicMode } from '../src/worker/db/settings.ts';
 import { formatDate, formatDateTime } from '../src/worker/pages/format.ts';
 import { mockupResults } from '../fixtures/mockup.ts';
 import { largeResults } from '../fixtures/large.ts';
@@ -23,6 +25,18 @@ test('dates are shown in UTC', () => {
   assert.equal(formatDate('2026-11-02T23:30:00Z'), '02 Nov 2026');
   assert.equal(formatDateTime('2026-11-28T06:10:00Z'), '28 Nov 2026, 06:10 UTC');
   assert.equal(formatDate('not a date'), 'not a date');
+});
+
+test('the side menu ends with the running version, for users and visitors', async () => {
+  const manifest = readFileSync(new URL('../package.json', import.meta.url), 'utf8');
+  const { version } = JSON.parse(manifest) as { version: string };
+  const app = await testApp();
+  await setPublicMode(app.env.DB, true);
+  for (const as of ['admin', undefined] as const) {
+    const body = await (await app.get('/', { as })).text();
+    const menu = body.split('</nav>')[0]!;
+    assert.ok(menu.trimEnd().endsWith(`<div class="version">v${version}</div>`), as ?? 'visitor');
+  }
 });
 
 test('overview shows totals and repos', async () => {

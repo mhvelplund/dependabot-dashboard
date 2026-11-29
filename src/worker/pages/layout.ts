@@ -1,4 +1,5 @@
 /** The page frame from the mockups: sidebar navigation (a top bar on phones), header and content. */
+import manifest from '../../../package.json' with { type: 'json' };
 import { PUBLIC_TABLES, TABLES, type TableSpec } from '../../shared/columns.ts';
 import type { Summary, TableId } from '../../shared/model.ts';
 import type { User } from '../db/users.ts';
@@ -66,6 +67,7 @@ function navigation(
 <div class="spacer"></div>
 ${user?.role === 'admin' && html`<div class="links">${navLink('/admin', 'Admin', active === 'admin')}</div>`}
 ${account(user, path, showRole)}
+<div class="version">v${manifest.version}</div>
 </nav>`;
 }
 
