@@ -1,3 +1,9 @@
+## v0.3.1 (2026-11-29)
+
+### Fix
+
+- keep the side menu in view on long pages (#6)
+
 ## v0.3.0 (2026-11-29)
 
 ### Feat
