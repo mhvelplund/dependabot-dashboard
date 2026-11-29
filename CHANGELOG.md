@@ -1,3 +1,9 @@
+## v0.3.0 (2026-11-29)
+
+### Feat
+
+- public access to public repositories' Dependabot alerts (#5)
+
 ## v0.2.1 (2026-11-29)
 
 ### Fix
