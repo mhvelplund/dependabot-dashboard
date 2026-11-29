@@ -23,7 +23,7 @@ The app's own data is described by [zod](https://zod.dev) schemas, and its types
 | Alerts, repositories, summary, facets | `src/shared/model.ts`              | The whole snapshot, before it is written |
 | Snapshot rows as stored               | `src/shared/records.ts`            | Each page of rows that is read           |
 | Stored summary and filter values      | `model.ts`, `db/snapshot.ts`       | When read                                |
-| Users and GitHub Apps                 | `db/users.ts`, `db/apps.ts`        | When read (the sync checks its App rows) |
+| Users, GitHub Apps and settings       | `db/{users,apps,settings}.ts`      | When read (the sync checks its App rows) |
 | Session and sign-in cookies           | `auth/session.ts`, `auth/oauth.ts` | When read                                |
 | Sync job environment                  | `src/sync/config.ts`               | At start                                 |
 
