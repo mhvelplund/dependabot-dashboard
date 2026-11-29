@@ -66,12 +66,12 @@ excluded. A clone set up before commitizen was added needs `mise install` and `p
 
 The version follows from the [Conventional Commits](https://www.conventionalcommits.org) since the last tag:
 
-| Commit                    | While the version is 0.x |
-|---------------------------|--------------------------|
-| `feat`                    | Next minor version       |
-| `fix`, `refactor`, `perf` | Next patch version       |
-| Breaking change           | Next minor version       |
-| Anything else             | No release               |
+| Commit                    | Version            |
+|---------------------------|--------------------|
+| `feat`                    | Next minor version |
+| `fix`, `refactor`, `perf` | Next patch version |
+| Breaking change           | Next major version |
+| Anything else             | No release         |
 
 `release.yml` runs commitizen (`.cz.toml`), which updates the version in `package.json` and the lockfile, and
 `CHANGELOG.md`. Do not edit either by hand. Preview the next release with `cz bump --dry-run`.

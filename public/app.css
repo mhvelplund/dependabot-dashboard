@@ -225,6 +225,13 @@ a.signout {
   align-self: flex-start;
 }
 
+.version {
+  padding: 12px 8px 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
 main {
   display: flex;
   flex: 1;
@@ -1055,7 +1062,8 @@ table.data.people {
     white-space: nowrap;
   }
 
-  .spacer {
+  .spacer,
+  .version {
     display: none;
   }
 
