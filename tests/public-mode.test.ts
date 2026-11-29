@@ -110,6 +110,22 @@ test('a visitor sees the public Dependabot alerts', async () => {
   assertNothingPrivate(body, '/dependabot');
 });
 
+test('alert descriptions are links only for signed-in users', async () => {
+  const app = await openApp();
+  const title = 'Regular expression denial of service in sample-parser';
+  const alertUrl = 'https://github.com/sample-user/web-frontend/security/dependabot/2';
+  const visitor = await visit(app, '/dependabot');
+  assert.ok(visitor.includes(`<td class="title">${title}</td>`));
+  assert.ok(!links(visitor).some((href) => href.startsWith('https://github.com/')), 'GitHub would answer "not found"');
+  assert.ok(visitor.includes('<p>16 open alerts.</p>'));
+  // A public repository itself is open to everyone, so the overview still links to it.
+  assert.ok(links(await visit(app, '/')).includes('https://github.com/sample-user/web-frontend'));
+
+  const member = await (await app.get('/dependabot', { as: 'member' })).text();
+  assert.ok(member.includes(`<a href="${alertUrl}">${title}</a>`));
+  assert.ok(member.includes('Each description links to the alert on GitHub.'));
+});
+
 test('a visitor gets no admin, sync or members-only links', async () => {
   const app = await openApp();
   for (const path of VIEWER_PATHS) {

@@ -5,7 +5,7 @@ Dependabot, code scanning and secret scanning. It runs on Cloudflare's free tier
 the data.
 
 - An overview with totals and a per-repository table, and one sortable, filterable table per alert type. Every view has
-  its own bookmarkable URL, and every alert links to GitHub.
+  its own bookmarkable URL, and every alert links to GitHub for signed-in users.
 - GitHub sign-in with an allowlist and two roles: members view, admins manage users and credentials.
 - Optional public access, off by default: anyone can see the Dependabot alerts of your public repositories, and nothing
   else.

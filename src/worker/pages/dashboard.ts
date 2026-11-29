@@ -9,7 +9,7 @@ import type { ViewerContext } from '../router.ts';
 import { syncReadiness } from '../sync/readiness.ts';
 import { applyFilterForm, parseTableQuery } from '../table/params.ts';
 import { queryRows } from '../table/query.ts';
-import { alertCell, alertsSubtitle } from './alerts.ts';
+import { alertCell, alertsSubtitle, visitorAlertCell } from './alerts.ts';
 import { tableUrl } from './filters.ts';
 import { html, pageResponse, type SafeHtml } from './html.ts';
 import { renderLayout } from './layout.ts';
@@ -66,7 +66,7 @@ export function showTable(table: TableSpec) {
           query,
           facets,
           data,
-          cell: overview ? repoCell : alertCell,
+          cell: overview ? repoCell : user ? alertCell : visitorAlertCell,
           empty: overview ? 'No repositories with open alerts' : 'No matching alerts',
         });
         const tooLarge =
@@ -84,7 +84,9 @@ export function showTable(table: TableSpec) {
     }
 
     let subtitle = 'Waiting for data.';
-    if (summary) subtitle = overview ? overviewSubtitle(summary, audience) : alertsSubtitle(summary, spec);
+    if (summary) {
+      subtitle = overview ? overviewSubtitle(summary, audience) : alertsSubtitle(summary, spec, audience);
+    }
     const sync =
       user?.role === 'admin'
         ? syncControl(tableUrl(spec, query), await syncReadiness(env, summary))
