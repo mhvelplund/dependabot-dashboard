@@ -18,6 +18,15 @@ A private dashboard of open GitHub security alerts across several accounts, on C
 - A push to `main` with `feat`, `fix`, `refactor`, `perf` or breaking commits releases and deploys. Never edit the
   version or `CHANGELOG.md` by hand.
 
+## Git workflow
+
+Make every change on its own branch and deliver it as a pull request; do not commit to `main`.
+
+1. Pull the latest `main`: `git switch main && git pull --ff-only`.
+2. Create a worktree on a new branch: `git worktree add .worktrees/<name> -b <type>/<name> main`, then run `npm ci`
+   in it.
+3. Commit there, push the branch and open a pull request against `main`.
+
 ## Commands
 
 Without an activated mise shell, prefix commands with `mise exec --`.
