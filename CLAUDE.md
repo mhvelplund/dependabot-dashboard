@@ -26,6 +26,8 @@ Make every change on its own branch and deliver it as a pull request; do not com
 2. Create a worktree on a new branch: `git worktree add .worktrees/<name> -b <type>/<name> main`, then run `npm ci`
    in it.
 3. Commit there, push the branch and open a pull request against `main`.
+4. Watch the pull request. When it is merged, pull `main`, then clean up the local worktree and branch:
+   `git worktree remove .worktrees/<name>` and `git branch -D <type>/<name>`.
 
 ## Commands
 
