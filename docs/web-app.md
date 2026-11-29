@@ -47,7 +47,9 @@ There is no automated browser test: check popovers at 1280 px and 390 px, and wi
 The design mockups live in the local, gitignored `.design/` folder. `public/app.css` carries their palette (CSS
 variables at the top), pills and filter popovers. Fonts are self-hosted in `public/fonts` (SIL Open Font License, copies
 alongside). Below 720 px the sidebar becomes a top bar and filter popovers become bottom sheets. Wide tables scroll
-inside `.table-box`.
+inside `.table-box`, which is positioned so that hidden labels cannot widen the page. Above 720 px the box keeps a
+minimum height, leaving room for popovers; below it, the box fits its rows and the empty-table message is left-aligned,
+so that it starts on screen.
 
 Files in `public/` are served without sign-in. Never put data there.
 

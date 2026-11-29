@@ -420,6 +420,8 @@ main {
 /* Tables */
 
 .table-box {
+  /* Keeps hidden labels (.sr) inside the box; without it they widen the whole page. */
+  position: relative;
   min-height: 420px;
   overflow-x: auto;
 }
@@ -1013,6 +1015,17 @@ table.data.people {
 
   main {
     padding: 20px 16px;
+  }
+
+  /* Popovers are bottom sheets here, so the box needs no room for them: the pager follows the last row. */
+  .table-box,
+  section[aria-label='Alerts'] .table-box {
+    min-height: 0;
+  }
+
+  /* Centred in a table wider than the screen, the empty message would be out of view. */
+  .data td.empty {
+    text-align: left;
   }
 
   /* A bottom sheet: popovers beside the funnel do not fit. */
