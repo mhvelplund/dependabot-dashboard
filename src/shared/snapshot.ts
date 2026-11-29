@@ -2,6 +2,7 @@
 import { TABLES, type TableSpec } from './columns.ts';
 import {
   KINDS,
+  PUBLIC_KINDS,
   type AlertRow,
   type Facet,
   type Kind,
@@ -76,4 +77,24 @@ export function buildSnapshot(results: RepoResult[]): Snapshot {
     ]),
   ) as Record<TableId, Record<string, Facet>>;
   return { repos, alerts, summary, facets };
+}
+
+/**
+ * What visitors who are not signed in may see: public repositories and PUBLIC_KINDS only. It is built from the filtered
+ * rows like any snapshot, so its totals and filter values cannot mention anything else.
+ */
+export function publicSnapshot(full: Snapshot): Snapshot {
+  const alerts = Map.groupBy(full.alerts, (a) => a.repo);
+  return buildSnapshot(
+    full.repos
+      .filter((repo) => repo.visibility === 'public')
+      .map(({ fullName, owner, visibility, url, counts }) => {
+        const of = (kind: Kind) =>
+          PUBLIC_KINDS.includes(kind) && counts[kind] !== null
+            ? (alerts.get(fullName) ?? []).filter((a) => a.kind === kind)
+            : null;
+        const visible = Object.fromEntries(KINDS.map((kind) => [kind, of(kind)])) as RepoResult['alerts'];
+        return { fullName, owner, visibility, url, alerts: visible };
+      }),
+  );
 }

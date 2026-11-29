@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { KINDS, severityRank } from '../src/shared/model.ts';
 import { TABLES } from '../src/shared/columns.ts';
-import { buildSnapshot } from '../src/shared/snapshot.ts';
+import { buildSnapshot, publicSnapshot } from '../src/shared/snapshot.ts';
 import { mockupResults } from '../fixtures/mockup.ts';
 import { largeResults } from '../fixtures/large.ts';
 
@@ -117,4 +117,52 @@ test('the large fixture has the requested number of Dependabot alerts', () => {
   const large = buildSnapshot(largeResults());
   assert.equal(large.alerts.filter((a) => a.kind === 'dependabot').length, 1000);
   assert.equal(buildSnapshot(largeResults(250)).summary.totals.dependabot.open, 250);
+});
+
+test('the public copy holds only public repositories and Dependabot alerts', () => {
+  const copy = publicSnapshot(s);
+  assert.deepEqual(
+    copy.repos.map((r) => [r.fullName, KINDS.map((k) => r.counts[k]), r.totalOpen]),
+    [
+      ['sample-user/web-frontend', [null, 12, null, null], 12],
+      ['sample-user/map-tool', [null, 4, null, null], 4],
+    ],
+  );
+  assert.equal(copy.alerts.length, 16);
+  assert.ok(copy.alerts.every((a) => a.kind === 'dependabot'));
+  // Nothing about a private repository survives, whether in rows, totals or filter values.
+  assert.doesNotMatch(JSON.stringify(copy), /sample-org|payments|infra-scripts|GHSA|code-scanning|service token/i);
+});
+
+test('the public totals and filter values are rebuilt from the public rows', () => {
+  const copy = publicSnapshot(s);
+  assert.equal(copy.summary.repoCount, 2);
+  assert.deepEqual(copy.summary.owners, ['sample-user']);
+  assert.deepEqual(copy.summary.totals.dependabot, { available: true, open: 16, critical: 0, high: 4, active: 0 });
+  for (const kind of ['advisory', 'code_scanning', 'secret_scanning'] as const) {
+    assert.deepEqual(copy.summary.totals[kind], { available: false, open: 0, critical: 0, high: 0, active: 0 }, kind);
+  }
+  assert.deepEqual(copy.facets.dependabot.repo, { values: ['sample-user/map-tool', 'sample-user/web-frontend'] });
+  assert.deepEqual(copy.facets.repos.dependabot, { min: '4', max: '12' });
+  assert.deepEqual(copy.facets.repos.secrets, {});
+});
+
+test('internal repositories are not public, and "not enabled" stays null in the public copy', () => {
+  const results = mockupResults();
+  results[1]!.visibility = 'internal';
+  results[3]!.alerts.dependabot = null;
+  const copy = publicSnapshot(buildSnapshot(results));
+  assert.deepEqual(
+    copy.repos.map((r) => [r.fullName, r.counts.dependabot]),
+    [['sample-user/map-tool', null]],
+  );
+  assert.equal(copy.summary.totals.dependabot.available, false);
+  assert.deepEqual(copy.alerts, []);
+});
+
+test('building the public copy leaves the full snapshot alone', () => {
+  const full = buildSnapshot(mockupResults());
+  const before = structuredClone(full);
+  publicSnapshot(full);
+  assert.deepEqual(full, before);
 });

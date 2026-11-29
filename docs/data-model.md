@@ -45,19 +45,27 @@ The app's own data is described by [zod](https://zod.dev) schemas, and its types
 
 ## Storage (D1)
 
-| Table                       | Contents                                                                      |
-|-----------------------------|-------------------------------------------------------------------------------|
-| `users`                     | Sign-in allowlist and roles                                                   |
-| `github_apps`               | One row per GitHub App: encrypted key, and the sync's account name and status |
-| `sync_state`                | One row: the current `snapshot_id`, `synced_at`, summary JSON, notice         |
-| `repos`, `alerts`, `facets` | Snapshot data, keyed by `snapshot_id`                                         |
+| Table                       | Contents                                                                                  |
+|-----------------------------|-------------------------------------------------------------------------------------------|
+| `users`                     | Sign-in allowlist and roles                                                               |
+| `github_apps`               | One row per GitHub App: encrypted key, and the sync's account name and status             |
+| `settings`                  | One row: `public_mode`, off by default                                                    |
+| `sync_state`                | One row: the current snapshot id, `synced_at`, summary JSON, notice, and the public pair  |
+| `repos`, `alerts`, `facets` | Snapshot data, keyed by `snapshot_id`                                                     |
 
 `publishSnapshot` inserts under a new `snapshot_id`, switches `sync_state` with one `UPDATE`, then deletes other
-snapshots. Readers always filter on the current id. Rows are sent as JSON and unpacked with `json_each`, in chunks of at
+snapshots. Readers always filter on a current id. Rows are sent as JSON and unpacked with `json_each`, in chunks of at
 most 500 rows or 500,000 characters.
 
+### The public copy
+
+Every publish also writes what visitors who are not signed in may see, under `<id>:public`
+(`sync_state.public_snapshot_id` and `public_summary`). `publicSnapshot` (`snapshot.ts`) keeps repositories with
+visibility `public` (not `internal`) and the kinds in `PUBLIC_KINDS` (`model.ts`: Dependabot only), then builds totals
+and facets from those rows alone. Other counts are `null`. It is written whether or not public mode is on.
+
 Free-tier budget: 100,000 rows written per day. A sync writes about two rows per alert and repository (insert and
-delete).
+delete), and two more for each one in the public copy.
 
 Schema changes are new files in `migrations/`; never edit one that has been deployed.
 

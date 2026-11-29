@@ -32,7 +32,8 @@ clear.
 1. Read the Apps from D1. None: publish an empty snapshot with the `no-apps` notice and succeed.
 2. For each App, in turn: decrypt its key, read the owner account's repositories (five at a time), and write
    `account_login`, `sync_status` and `sync_message` for the Admin page.
-3. If any App failed, publish nothing and exit 1. Otherwise publish one snapshot (see [data-model.md](data-model.md)).
+3. If any App failed, publish nothing and exit 1. Otherwise publish one snapshot and its public copy (see
+   [data-model.md](data-model.md)).
 
 Environment: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` (D1 edit), `D1_DATABASE_ID`, `CREDENTIALS_KEY`. It uses
 D1's HTTP API (`d1.ts`) and needs only the runtime dependencies (`npm ci --omit=dev`).
