@@ -1023,6 +1023,11 @@ table.data.people {
     min-height: 0;
   }
 
+  /* Centred in a table wider than the screen, the empty message would be out of view. */
+  .data td.empty {
+    text-align: left;
+  }
+
   /* A bottom sheet: popovers beside the funnel do not fit. */
   .fp,
   .fp.r,
